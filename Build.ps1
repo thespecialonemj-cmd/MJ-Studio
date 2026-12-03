@@ -1,4 +1,4 @@
-﻿param([Parameter(Mandatory=$true)][string]$Version)
+﻿param([Parameter(Mandatory=$true)][string]$Version,[switch]$Dev)
 $ErrorActionPreference = 'Stop'
 $compiler = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
 . (Join-Path $PSScriptRoot 'src\Changelog.ps1')
@@ -12,6 +12,11 @@ $versionSource=Join-Path $buildDirectory 'Version.cs'
 ('[assembly: System.Reflection.AssemblyVersion("'+$version+'.0")][assembly: System.Reflection.AssemblyFileVersion("'+$version+'.0")][assembly: System.Reflection.AssemblyInformationalVersion("'+$version+'")]') | Set-Content -LiteralPath $versionSource -Encoding UTF8
 & $compiler /nologo /target:winexe "/out:$compiledExe" "/win32icon:$PSScriptRoot\src\App.ico" "/reference:$automation" /reference:System.Windows.Forms.dll "$PSScriptRoot\src\Launcher.cs" $versionSource
 if ($LASTEXITCODE -ne 0) { throw 'Build fehlgeschlagen.' }
+if ($Dev) {
+ Copy-Item -LiteralPath $compiledExe -Destination (Join-Path $PSScriptRoot 'GameManager.exe') -Force
+ Write-Output 'Entwicklungsbuild im Projektstamm erstellt.'
+ return
+}
 $compiledUpdater=Join-Path $buildDirectory 'Updater.exe'
 & $compiler /nologo /target:winexe "/out:$compiledUpdater" "/win32icon:$PSScriptRoot\src\App.ico" "/reference:$automation" /reference:System.Windows.Forms.dll "$PSScriptRoot\src\UpdaterLauncher.cs" $versionSource
 if ($LASTEXITCODE -ne 0) { throw 'Updater-Build fehlgeschlagen.' }
