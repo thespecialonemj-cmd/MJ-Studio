@@ -68,9 +68,19 @@ try {
  foreach ($name in $schema.Files[0].RemoveProperties) { $obsoleteState | Add-Member $name 42 }
  foreach ($name in $schema.Files[0].Collections.Profiles.RemoveProperties) { $obsoleteState.Profiles[0] | Add-Member $name 42 }
  Write-Json $obsoleteState (Join-Path $target 'data\profiles.json')
+ $oldBackups=@(
+  (Join-Path $target 'UpdateBackups\20260401-110000-a0123456'),
+  (Join-Path $target 'UpdateBackups\20260402-110000-b0123456')
+ )
+ foreach ($oldBackup in $oldBackups) {
+  $null=[IO.Directory]::CreateDirectory((Join-Path $oldBackup 'data'))
+  Set-Content -LiteralPath (Join-Path $oldBackup 'data\old.txt') -Value 'obsolete backup'
+ }
+ $unrelated=Join-Path $target 'UpdateBackups\notes.txt'
+ Set-Content -LiteralPath $unrelated -Value 'keep this file'
  $beforeExe=(Get-FileHash -LiteralPath (Join-Path $target 'GameManager.exe')).Hash
  Assert ((Run-Updater $source $target -Check) -eq 0) 'standalone EXE can validate an update without UI'
- Assert ((Get-FileHash -LiteralPath (Join-Path $target 'GameManager.exe')).Hash -eq $beforeExe -and !(Test-Path -LiteralPath (Join-Path $target 'UpdateBackups'))) 'check mode leaves installation unchanged'
+ Assert ((Get-FileHash -LiteralPath (Join-Path $target 'GameManager.exe')).Hash -eq $beforeExe -and (@(Get-ChildItem -LiteralPath (Join-Path $target 'UpdateBackups') -Directory).Count -eq 2)) 'check mode leaves installation and previous backups unchanged'
  Assert (Test-Path -LiteralPath (Join-Path $target 'data\icons\nested\unused.png')) 'check mode does not delete old icon tree'
  Assert ((Run-Updater $source $target) -eq 0) 'standalone updater applies real release payload'
  Assert ((Get-Content -LiteralPath (Join-Path $target 'manifest.json') -Raw -Encoding UTF8 | ConvertFrom-Json).Version -eq $packageVersion -and (Get-Content -LiteralPath (Join-Path $target 'src\ReleaseNotes.json') -Raw -Encoding UTF8 | ConvertFrom-Json).Version -eq $packageVersion) 'installed manifest and changelog upgraded to package version'
@@ -101,10 +111,13 @@ try {
  Assert ((Get-Content -LiteralPath (Join-Path $target 'data\new-settings.json') -Raw | ConvertFrom-Json).Enabled) 'explicit neutral template can add a new configuration file'
  $backups=@(Get-ChildItem -LiteralPath (Join-Path $target 'UpdateBackups') -Directory)
  Assert ($backups.Count -eq 1 -and (Test-Path -LiteralPath (Join-Path $backups[0].FullName 'data\My Game\weapons\custom.png'))) 'full data backup created before update'
+ Assert (!(Test-Path -LiteralPath $oldBackups[0]) -and !(Test-Path -LiteralPath $oldBackups[1])) 'successful update removes both older backups'
+ Assert (Test-Path -LiteralPath $unrelated -PathType Leaf) 'backup cleanup preserves unrelated files'
  $oldState=Get-Content -LiteralPath (Join-Path $backups[0].FullName 'data\profiles.json') -Raw | ConvertFrom-Json
  Assert (!$oldState.Settings.PSObject.Properties['NewField']) 'backup contains original unmodified configuration'
  $firstHash=(Get-FileHash -LiteralPath (Join-Path $target 'data\profiles.json')).Hash
  Assert ((Run-Updater $source $target) -eq 0 -and (Get-FileHash -LiteralPath (Join-Path $target 'data\profiles.json')).Hash -eq $firstHash) 'repeated update leaves fully migrated config byte-for-byte unchanged'
+ Assert (!(Test-Path -LiteralPath $backups[0].FullName) -and @(Get-ChildItem -LiteralPath (Join-Path $target 'UpdateBackups') -Directory).Count -eq 1) 'repeated update replaces the previous backup'
  $legacyTarget=Join-Path $root 'Legacy ranges'; New-OldInstallation $legacyTarget
  $legacyState=Get-Content -LiteralPath (Join-Path $legacyTarget 'data\profiles.json') -Raw -Encoding UTF8 | ConvertFrom-Json
  $legacyState.Games[0] | Add-Member UseRecoil $false
@@ -146,7 +159,14 @@ try {
    $encoder=[Windows.Media.Imaging.PngBitmapEncoder]::new(); $encoder.Frames.Add([Windows.Media.Imaging.BitmapFrame]::Create($bitmap))
    $stream=[IO.File]::Create((Join-Path $PreviewDirectory 'updater.png')); try { $encoder.Save($stream) } finally { $stream.Dispose() }
   }
-  $ui.FindName('Apply').RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Button]::ClickEvent))
+  $lockedOldBackupFile=Join-Path $target 'UpdateBackups\20260401-110000-a0123456\locked.txt'
+  $null=[IO.Directory]::CreateDirectory((Split-Path -Parent $lockedOldBackupFile))
+  Set-Content -LiteralPath $lockedOldBackupFile -Value 'locked old backup'
+  $heldBackup=[IO.File]::Open($lockedOldBackupFile,[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]::Read)
+  try {
+   $ui.FindName('Apply').RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Button]::ClickEvent))
+  } finally { $heldBackup.Dispose() }
+  Assert ($ui.FindName('Result').Text -like 'Update erfolgreich*konnten nicht gelöscht werden*') 'locked old backup is reported without turning a successful install into a failure'
   Assert ($ui.FindName('Result').Text -like 'Update erfolgreich*') ('updater UI button completes same safe workflow: '+$ui.FindName('Result').Text)
  } finally { $ui.Close() }
  $broken=Join-Path $root 'Broken config'; New-OldInstallation $broken
@@ -154,12 +174,16 @@ try {
  $brokenHash=(Get-FileHash -LiteralPath (Join-Path $broken 'GameManager.exe')).Hash
  Assert ((Run-Updater $source $broken) -ne 0 -and (Get-FileHash -LiteralPath (Join-Path $broken 'GameManager.exe')).Hash -eq $brokenHash) 'malformed configuration aborts before replacing binaries'
  $lockedTarget=Join-Path $root 'Locked installation'; New-OldInstallation $lockedTarget
+ $lockedHistory=Join-Path $lockedTarget 'UpdateBackups\20260401-110000-a0123456'
+ $null=[IO.Directory]::CreateDirectory($lockedHistory)
+ Set-Content -LiteralPath (Join-Path $lockedHistory 'history.txt') -Value 'keep on rollback'
  $lockedExe=(Get-FileHash -LiteralPath (Join-Path $lockedTarget 'GameManager.exe')).Hash
  $lockedConfig=(Get-FileHash -LiteralPath (Join-Path $lockedTarget 'data\profiles.json')).Hash
  $hold=[IO.File]::Open((Join-Path $lockedTarget 'src\Recoil.ps1'),[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]::Read)
  try { $exit=Run-Updater $source $lockedTarget } finally { $hold.Dispose() }
  Assert ($exit -ne 0 -and (Get-FileHash -LiteralPath (Join-Path $lockedTarget 'GameManager.exe')).Hash -eq $lockedExe -and (Get-FileHash -LiteralPath (Join-Path $lockedTarget 'data\profiles.json')).Hash -eq $lockedConfig) 'mid-update file lock rolls already replaced files back without data loss'
  Assert (Test-Path -LiteralPath (Join-Path $lockedTarget 'data\icons\nested\unused.png')) 'failed update preserves old icons together with original configuration'
+ Assert (Test-Path -LiteralPath (Join-Path $lockedHistory 'history.txt')) 'failed update preserves previous backups'
  Assert (!(Get-ChildItem -LiteralPath $lockedTarget -Directory -Filter '.update-stage-*')) 'staging cleaned after rollback'
  $lockedData=Join-Path $root 'Locked configuration'; New-OldInstallation $lockedData
  $hold=[IO.File]::Open((Join-Path $lockedData 'data\profiles.json'),[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]::Read)

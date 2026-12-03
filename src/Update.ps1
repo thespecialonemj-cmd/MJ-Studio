@@ -111,15 +111,31 @@ function Get-GameUpdatePlan([string]$source,[string]$target) {
  }
  return [pscustomobject]@{ Source=$source; Target=$target; Files=$files; Configurations=$configs;RetiredDirectories=$retiredDirectories }
 }
+function Clear-OldUpdateBackups([string]$target,[string]$currentBackup) {
+ $root=Get-UpdatePath $target 'UpdateBackups'
+ $complete=$true
+ foreach ($entry in Get-ChildItem -LiteralPath $root -Directory -Force) {
+  if ($entry.FullName -eq $currentBackup -or $entry.Name -notmatch '^[0-9]{8}-[0-9]{6}-[a-f0-9]{8}$') { continue }
+  try {
+   $path=Get-UpdatePath $target ('UpdateBackups\'+$entry.Name)
+   Assert-UpdateTree $path
+   Remove-Item -LiteralPath $path -Recurse -Force
+  } catch { $complete=$false }
+ }
+ return $complete
+}
+
 function Invoke-GameUpdate([string]$source,[string]$target,[switch]$Check) {
  $plan=Get-GameUpdatePlan $source $target
  if ($Check) { return [pscustomobject]@{ Checked=$true; Files=$plan.Files.Count; Configurations=$plan.Configurations } }
  $target=$plan.Target
  $lock=[IO.File]::Open((Get-UpdatePath $target '.updater.lock'),[IO.FileMode]::OpenOrCreate,[IO.FileAccess]::ReadWrite,[IO.FileShare]::None)
- $stage=Get-UpdatePath $target ('.update-stage-'+[guid]::NewGuid().ToString('N'))
- $backup=Get-UpdatePath $target ('UpdateBackups\'+(Get-Date -Format 'yyyyMMdd-HHmmss')+'-'+[guid]::NewGuid().ToString('N').Substring(0,8))
+ $stage=$null
+ $backup=$null
  $applied=[Collections.Generic.List[object]]::new()
  try {
+  $stage=Get-UpdatePath $target ('.update-stage-'+[guid]::NewGuid().ToString('N'))
+  $backup=Get-UpdatePath $target ('UpdateBackups\'+(Get-Date -Format 'yyyyMMdd-HHmmss')+'-'+[guid]::NewGuid().ToString('N').Substring(0,8))
   # Re-read configuration after acquiring the installation lock.
   $plan=Get-GameUpdatePlan $source $target
   [IO.Directory]::CreateDirectory($stage) | Out-Null
@@ -171,7 +187,9 @@ function Invoke-GameUpdate([string]$source,[string]$target,[switch]$Check) {
    [IO.Directory]::Move($path,$retired)
    $applied.Add([pscustomobject]@{Relative=$relative;Target=$path;Directory=$true;Backup=$retired})
   }
-  return [pscustomobject]@{ Backup=$backup; Files=$plan.Files.Count; Configurations=$plan.Configurations }
+  # The installation is committed. A cleanup error must not trigger rollback.
+  try { $backupsCleared=Clear-OldUpdateBackups $target $backup } catch { $backupsCleared=$false }
+  return [pscustomobject]@{ Backup=$backup; Files=$plan.Files.Count; Configurations=$plan.Configurations; OldBackupsCleared=$backupsCleared }
  } catch {
   $failure=$_; $rollbackErrors=@()
   for ($i=$applied.Count-1;$i -ge 0;$i--) {
@@ -182,7 +200,7 @@ function Invoke-GameUpdate([string]$source,[string]$target,[switch]$Check) {
   throw ('Update abgebrochen; bereits ersetzte Dateien wurden wiederhergestellt. '+$failure.Exception.Message)
  } finally {
   try {
-   if ([IO.Path]::GetFullPath($stage).StartsWith($target+'\',[StringComparison]::OrdinalIgnoreCase) -and (Split-Path $stage -Leaf) -like '.update-stage-*' -and (Test-Path -LiteralPath $stage)) { Remove-Item -LiteralPath $stage -Recurse -Force }
+   if ($stage -and [IO.Path]::GetFullPath($stage).StartsWith($target+'\',[StringComparison]::OrdinalIgnoreCase) -and (Split-Path $stage -Leaf) -like '.update-stage-*' -and (Test-Path -LiteralPath $stage)) { Remove-Item -LiteralPath $stage -Recurse -Force }
   } finally { $lock.Dispose() }
  }
 }
@@ -190,7 +208,7 @@ function New-UpdaterWindow([string]$source) {
  Add-Type -AssemblyName PresentationFramework,PresentationCore,WindowsBase,System.Windows.Forms
  [xml]$markup=@'
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Game Manager · Update" Width="680" SizeToContent="Height" MinHeight="390" MaxHeight="650" ResizeMode="NoResize" WindowStartupLocation="CenterScreen" Background="#10151E" Foreground="#E7EDF7" FontFamily="Segoe UI">
- <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="28"><TextBlock Text="Game Manager aktualisieren" FontSize="24" FontWeight="SemiBold"/><TextBlock Text="Den Ordner der vorhandenen Version auswählen. Die neue Version muss separat entpackt bleiben." Margin="0,12,0,18" Foreground="#A4B4C9"/><TextBlock Text="Vorhandene Installation"/><DockPanel><Button x:Name="Browse" CommandParameter="Browse" DockPanel.Dock="Right" Content="Auswählen …"/><TextBox x:Name="TargetFolder" IsReadOnly="True" Margin="0,4,10,4"/></DockPanel><TextBlock Text="Profile, Kalibrierungen, Hotkeys und eigene Bilder bleiben erhalten. Nur fehlende Standardfelder werden ergänzt. Vorher wird eine Sicherung unter UpdateBackups erstellt." Foreground="#A4B4C9" Margin="0,14,0,8"/><TextBlock x:Name="Result" Foreground="#60CDFF" Margin="0,8"/><Button x:Name="Apply" CommandParameter="Update" Content="Update installieren" HorizontalAlignment="Right" IsEnabled="False"/></StackPanel></ScrollViewer>
+ <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="28"><TextBlock Text="Game Manager aktualisieren" FontSize="24" FontWeight="SemiBold"/><TextBlock Text="Den Ordner der vorhandenen Version auswählen. Die neue Version muss separat entpackt bleiben." Margin="0,12,0,18" Foreground="#A4B4C9"/><TextBlock Text="Vorhandene Installation"/><DockPanel><Button x:Name="Browse" CommandParameter="Browse" DockPanel.Dock="Right" Content="Auswählen …"/><TextBox x:Name="TargetFolder" IsReadOnly="True" Margin="0,4,10,4"/></DockPanel><TextBlock TextWrapping="Wrap" Text="Profile, Kalibrierungen, Hotkeys und eigene Bilder bleiben erhalten. Nur fehlende Standardfelder werden ergänzt. Vorher wird eine Sicherung unter UpdateBackups erstellt. Nach erfolgreicher Installation werden ältere Updatesicherungen gelöscht." Foreground="#A4B4C9" Margin="0,14,0,8"/><TextBlock x:Name="Result" TextWrapping="Wrap" Foreground="#60CDFF" Margin="0,8"/><Button x:Name="Apply" CommandParameter="Update" Content="Update installieren" HorizontalAlignment="Right" IsEnabled="False"/></StackPanel></ScrollViewer>
 </Window>
 '@
  $window=[Windows.Markup.XamlReader]::Load([Xml.XmlNodeReader]::new($markup))
@@ -208,7 +226,12 @@ function New-UpdaterWindow([string]$source) {
   param($sender,$eventArgs)
   $window=[Windows.Window]::GetWindow($sender); $apply=$window.FindName('Apply'); $result=$window.FindName('Result'); $box=$window.FindName('TargetFolder')
   $apply.IsEnabled=$false; $window.Cursor=[Windows.Input.Cursors]::Wait
-  try { $update=Invoke-GameUpdate ([string]$window.Tag) $box.Text; $result.Text='Update erfolgreich. Sicherung unter UpdateBackups gespeichert.'; $result.ToolTip=$update.Backup }
+  try {
+   $update=Invoke-GameUpdate ([string]$window.Tag) $box.Text
+   $result.Text='Update erfolgreich. Sicherung unter UpdateBackups gespeichert.'
+   if (!$update.OldBackupsCleared) { $result.Text+=' Einige ältere Sicherungen konnten nicht gelöscht werden.' }
+   $result.ToolTip=$update.Backup
+  }
   catch { $result.Text=$_.Exception.Message; $apply.IsEnabled=$true }
   finally { $window.Cursor=[Windows.Input.Cursors]::Arrow }
  })

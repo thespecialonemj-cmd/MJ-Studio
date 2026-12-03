@@ -37,8 +37,9 @@ try {
   }
   $package=Join-Path $work 'package'
   # Run the same verified script as Updater.exe, outside the installed app process.
-  $null=& (Join-Path $package 'src\Update.ps1') -Source $package -Target $installation -NoUI
+  $update=& (Join-Path $package 'src\Update.ps1') -Source $package -Target $installation -NoUI
   $result='Update auf '+$Version+' installiert.'
+  if ($update.OldBackupsCleared -eq $false) { $result+=' Einige ältere Sicherungen konnten nicht gelöscht werden.' }
   $exitCode=0
  } finally {
   if ($locked) { $mutex.ReleaseMutex() }

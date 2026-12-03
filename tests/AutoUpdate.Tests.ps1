@@ -80,6 +80,9 @@ try {
  Set-Content -LiteralPath (Join-Path $installation 'data/profiles.json') -Value '{"Version":4,"PrivateSetting":"keep","Games":[],"Profiles":[]}'
  Set-Content -LiteralPath (Join-Path $installation 'data/calibrations.json') -Value '{"Calibrations":[{"Id":"personal","Dpi":1600}]}'
  Set-Content -LiteralPath (Join-Path $installation 'data/custom-image.png') -Value 'personal image'
+ $oldBackup=Join-Path $installation 'UpdateBackups\20260401-110000-a0123456'
+ $null=[IO.Directory]::CreateDirectory($oldBackup)
+ Set-Content -LiteralPath (Join-Path $oldBackup 'old.txt') -Value 'obsolete backup'
  $imageHash=(Get-FileHash -LiteralPath (Join-Path $installation 'data/custom-image.png')).Hash
  $hostExe=Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
  $parent=Start-Process -FilePath $hostExe -ArgumentList '-NoProfile -Command "Start-Sleep -Seconds 2"' -WindowStyle Hidden -PassThru
@@ -92,7 +95,8 @@ try {
  Assert ($calibrations.Calibrations[0].Id -eq 'personal' -and $calibrations.Calibrations[0].Dpi -eq 1600) 'installer retains calibration data when adding schema defaults'
  Assert ((Get-FileHash -LiteralPath (Join-Path $installation 'data/custom-image.png')).Hash -eq $imageHash) 'installer retains custom image'
  Assert ((Get-Content -LiteralPath (Join-Path $installation 'manifest.json') -Raw | ConvertFrom-Json).Version -eq $version) 'installer records new version'
- Assert (@(Get-ChildItem -LiteralPath (Join-Path $installation 'UpdateBackups') -Directory).Count -eq 1) 'installer creates a backup'
+ Assert (@(Get-ChildItem -LiteralPath (Join-Path $installation 'UpdateBackups') -Directory).Count -eq 1) 'installer retains one backup'
+ Assert (!(Test-Path -LiteralPath $oldBackup)) 'automatic update removes the previous backup'
  Assert (!(Test-Path -LiteralPath $work)) 'handoff removes temporary package'
  & {
   Add-Type -AssemblyName PresentationFramework
