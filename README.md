@@ -170,7 +170,7 @@ Oberhalb der beiden Haltungsbereiche stehen die gemeinsamen Zufallsbereiche ± f
 
 Die Tabelle und die angezeigte Kurve behalten ihre Basiswerte. Geschwindigkeit bleibt zwischen 0 und 3600 °/s. Die Dauer bleibt positiv (mindestens 1 ms, bei kleineren Basiswerten mindestens der Basiswert), pro Punkt höchstens 600000 ms und insgesamt höchstens 1000000 ms. Zufallsbereiche werden an diesen Grenzen eingeschränkt. Winkel werden über 0°/360° weitergeführt. Während eines Durchlaufs bleibt die gewählte Kurve konstant; es wird nicht bei jedem Timer-Tick neu gewürfelt.
 
-Ein Tag vX.Y.Z startet den GitHub-Workflow. Er prüft das ZIP und veröffentlicht es als Release-Anhang. Die Tag-Version muss mit src/ReleaseNotes.json übereinstimmen.
+Für ein Release muss der Tag vX.Y.Z mit src/ReleaseNotes.json übereinstimmen. Das lokal geprüfte ZIP wird zusammen mit den Versionshinweisen direkt unter GitHub Releases veröffentlicht. Der Tag stößt auf GitHub eine zusätzliche Build- und Paketprüfung an.
 
 Beim Umstieg von getrennten Bereichen pro Haltung wird je Spalte der größere gültige Wert übernommen. Fehlen gültige Werte, gelten die neuen Standards. Die getrennten Einstellungen werden aus der Konfiguration entfernt.
 
