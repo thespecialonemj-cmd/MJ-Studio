@@ -1,6 +1,13 @@
 ﻿{
-  "Version": "1.7.7",
+  "Version": "1.7.8",
   "Releases": [
+    {
+      "Version": "1.7.8",
+      "Date": "2026-12-03",
+      "Changes": [
+        "Vor der Installation eines Updates fragt Game Manager nach deiner Bestätigung. Mit OK wird das Update installiert und Game Manager neu gestartet. Mit Abbrechen bleibt die Anwendung geöffnet."
+      ]
+    },
     {
       "Version": "1.7.7",
       "Date": "2026-12-03",

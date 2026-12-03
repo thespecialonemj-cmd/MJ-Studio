@@ -94,7 +94,53 @@ try {
  Assert ((Get-Content -LiteralPath (Join-Path $installation 'manifest.json') -Raw | ConvertFrom-Json).Version -eq $version) 'installer records new version'
  Assert (@(Get-ChildItem -LiteralPath (Join-Path $installation 'UpdateBackups') -Directory).Count -eq 1) 'installer creates a backup'
  Assert (!(Test-Path -LiteralPath $work)) 'handoff removes temporary package'
- 'PASS: update version selection, integrity check, detached installation, personal data and backups.'
+ & {
+  Add-Type -AssemblyName PresentationFramework
+  . (Join-Path $repo 'src/AutoUpdateUI.ps1')
+  $script:autoUpdateStore=$store
+  $script:autoUpdateInstallation=$installation
+  $script:autoUpdatePoll=[Windows.Threading.DispatcherTimer]::new()
+  $AutoUpdateStatus=[pscustomobject]@{Text=''}
+  $window=[pscustomobject]@{IsActive=$false; Closed=$false}
+  $window | Add-Member ScriptMethod Close { $this.Closed=$true }
+  $script:changelogUpdateButton=[pscustomobject]@{IsEnabled=$false}
+  $decisions=[System.Collections.Generic.Queue[bool]]::new()
+  $decisions.Enqueue($false)
+  $decisions.Enqueue($true)
+  $calls=[System.Collections.Generic.List[string]]::new()
+  function Confirm-AutoUpdateInstallation([string]$offeredVersion) {
+   $calls.Add('prompt:'+ $offeredVersion)
+   Assert (!$script:autoUpdatePoll.IsEnabled) 'polling is stopped during the modal prompt'
+   $decisions.Dequeue()
+  }
+  function Commit-CurveTable { $calls.Add('save') }
+  function Start-Process($FilePath,$ArgumentList,$WorkingDirectory,$WindowStyle) { $calls.Add('install') }
+
+  $null=New-Item -ItemType Directory -Path $work
+  $script:autoUpdateReady=[pscustomobject]@{Version=$version}
+  $script:autoUpdateWork=$work
+  $script:autoUpdatePoll.Start()
+  Complete-AutoUpdateCheck
+  Assert ($calls.Count -eq 0) 'background window does not prompt'
+  $window.IsActive=$true
+  $script:changelogOpen=$true
+  Complete-AutoUpdateCheck
+  Assert ($calls.Count -eq 0) 'open changelog defers the prompt'
+  $script:changelogOpen=$false
+  Complete-AutoUpdateCheck
+  Assert (($calls -join ',') -eq ('prompt:'+$version) -and !$window.Closed) 'cancellation neither installs nor closes the main window'
+  Assert (!$script:autoUpdateReady -and !(Test-Path -LiteralPath $work) -and $script:changelogUpdateButton.IsEnabled) 'cancellation cleans the download and allows retry'
+  Complete-AutoUpdateCheck
+  Assert ($calls.Count -eq 1) 'cancellation does not immediately prompt again'
+
+  $null=New-Item -ItemType Directory -Path $work
+  $script:autoUpdateReady=[pscustomobject]@{Version=$version}
+  $script:autoUpdateWork=$work
+  $script:autoUpdatePoll.Start()
+  Complete-AutoUpdateCheck
+  Assert (($calls -join ',') -eq ("prompt:$version,prompt:$version,save,install") -and $window.Closed -and $script:autoUpdateHandedOff) 'confirmation saves edits, starts installation and closes the main window'
+ }
+ 'PASS: update confirmation and cancellation, integrity check, detached installation, personal data and backups.'
 } finally {
  $fullRoot=[IO.Path]::GetFullPath($root)
  if ($fullRoot.StartsWith([IO.Path]::GetFullPath([IO.Path]::GetTempPath()),[StringComparison]::OrdinalIgnoreCase) -and

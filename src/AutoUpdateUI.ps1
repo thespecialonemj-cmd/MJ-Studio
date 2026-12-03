@@ -65,6 +65,11 @@ function Start-AutoUpdateCheck {
  }
 }
 
+function Confirm-AutoUpdateInstallation([string]$version) {
+ $message="Game Manager $version ist verfügbar. Möchtest du das Update jetzt installieren?`n`nGame Manager wird dafür geschlossen und anschließend neu gestartet. Deine Daten bleiben erhalten."
+ return [Windows.MessageBox]::Show($window,$message,'Game Manager – Update verfügbar','OKCancel','Information','Cancel') -eq 'OK'
+}
+
 function Complete-AutoUpdateCheck {
  if ($script:autoUpdateWorker) {
   if (!$script:autoUpdatePending.IsCompleted) { return }
@@ -86,11 +91,20 @@ function Complete-AutoUpdateCheck {
    Set-ChangelogUpdateButtonEnabled $true
    return
   }
-  $AutoUpdateStatus.Text='Update '+$script:autoUpdateReady.Version+' bereit · Installation bei Rückkehr zum Game Manager'
+  $AutoUpdateStatus.Text='Update '+$script:autoUpdateReady.Version+' bereit · Bestätigung erforderlich'
  }
- # Only close our own foreground window, once capture, editing and gameplay have ended.
+ # Wait until the main window is active and no competing interaction is running.
  if (!$script:autoUpdateReady -or !$window.IsActive -or $script:measuring -or $script:capturingHotkey -or $script:changelogOpen) { return }
+ # A modal message box runs its own dispatcher loop.
+ $script:autoUpdatePoll.Stop()
  try {
+  if (!(Confirm-AutoUpdateInstallation $script:autoUpdateReady.Version)) {
+   $script:autoUpdateReady=$null
+   Stop-AutoUpdateCheck
+   Set-ChangelogUpdateButtonEnabled $true
+   $AutoUpdateStatus.Text='Update-Installation abgebrochen.'
+   return
+  }
   Commit-CurveTable
   foreach ($name in @('GitHubUpdate.ps1','AutoUpdateHandoff.ps1')) {
    Copy-Item -LiteralPath (Join-Path $script:updateSourceRoot $name) -Destination $script:autoUpdateWork
@@ -101,7 +115,6 @@ function Complete-AutoUpdateCheck {
    $script:autoUpdateInstallation+'" -ParentProcessId '+$PID+' -Version '+$script:autoUpdateReady.Version+' -Restart'
   Start-Process -FilePath $hostExe -ArgumentList $arguments -WorkingDirectory $script:autoUpdateStore -WindowStyle Hidden
   $script:autoUpdateHandedOff=$true
-  $script:autoUpdatePoll.Stop()
   $window.Close()
  } catch {
   $script:autoUpdateReady=$null

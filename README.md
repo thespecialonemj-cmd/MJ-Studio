@@ -6,7 +6,7 @@ Portable Windows-Desktop-Anwendung für Spiele, Waffen, Recoilmuster und ADS-Kal
 
 Lade das aktuelle ZIP unter [GitHub Releases](https://github.com/thespecialonemj-cmd/MJ-Studio/releases/latest) herunter, entpacke es in einen beschreibbaren Ordner und starte GameManager.exe. Beim ersten Start ist die Profilliste leer. Persönliche Einstellungen und Dateien werden lokal im Ordner data neben der EXE gespeichert.
 
-Game Manager prüft beim Start auf neuere GitHub-Releases. Der Updater sichert die vorhandene Installation vor dem Austausch der Programmdateien unter UpdateBackups und ergänzt fehlende Einstellungen. Bei einer älteren Installation ohne automatische Updates kannst du einmalig Updater.exe aus dem separat entpackten ZIP verwenden.
+Game Manager prüft beim Start auf neuere GitHub-Releases. Vor der Installation zeigt die Anwendung die verfügbare Version an und fragt nach einer Bestätigung. Bei Abbrechen bleibt Game Manager geöffnet. Über das Changelog kannst du die Update-Suche erneut starten. Der Updater sichert die vorhandene Installation vor dem Austausch der Programmdateien unter UpdateBackups und ergänzt fehlende Einstellungen. Bei einer älteren Installation ohne automatische Updates kannst du einmalig Updater.exe aus dem separat entpackten ZIP verwenden.
 
 ## Versionierung und Changelog
 
