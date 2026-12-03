@@ -1,6 +1,14 @@
 ﻿{
-  "Version": "1.7.5",
+  "Version": "1.7.6",
   "Releases": [
+    {
+      "Version": "1.7.6",
+      "Date": "2026-12-03",
+      "Changes": [
+        "Der Game Manager sucht und lädt Updates jetzt über das neue GitHub-Repository thespecialonemj-cmd/MJ-Studio.",
+        "Bestehende Installationen brauchen dieses Übergangsupdate einmalig über Updater.exe. Profile, Kalibrierungen, Einstellungen und eigene Bilder bleiben erhalten. Künftige Updates werden wieder automatisch geladen."
+      ]
+    },
     {
       "Version": "1.7.5",
       "Date": "2026-12-03",
