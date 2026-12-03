@@ -1,0 +1,106 @@
+{
+  "FormatVersion": 1,
+  "Files": [
+    {
+      "Path": "data/profiles.json",
+      "Defaults": {
+        "GlobalMappings": [],
+        "GlobalMappingHoldMs": 300,
+        "AutoclickerKey": "",
+        "WeaponOverlayEnabled": true,
+        "RecoilOverlayEnabled": false,
+        "RecoilOverlayTimerEnabled": false,
+        "RecoilOverlayToggleKey": "F10",
+        "RecoilOverlayPosition": {"X": 1.0, "Y": 1.0},
+        "WeaponOverlayPosition": {"X": 1.0, "Y": 0.0},
+        "WeaponOverlayTransparency": 27.06,
+        "Crosshair": {"Shape": "Cross", "Size": 24, "Stroke": 2, "Color": "#60FF90", "OffsetX": 0, "OffsetY": 0, "HideKey": "MouseRight", "HideMode": "Hold"},
+        "AnalogMovement": {"Enabled": false, "ControllerSlot": 0, "SneakKeys": [], "SneakMaxPercent": 50.0}
+      },
+      "Collections": {
+        "Games": {
+          "Defaults": {
+            "UseRecoil": true,
+            "ShowCrosshair": null,
+            "UseSecondScope": false,
+            "ScopeSwitchKey": "",
+            "ResetScopeOnRightRelease": false,
+            "UseSideScope": false,
+            "SideScopeSwitchKey": "",
+            "LastActiveWeaponId": "",
+            "Mappings": [],
+            "MappingHoldMs": 300,
+            "HipSensitivityInfo": "",
+            "AdsSensitivityInfo": "",
+            "HipFovInfo": "",
+            "AdsFovInfo": "",
+            "ProcessPath": ""
+          },
+          "RemoveProperties": ["ShowWeaponCard"],
+          "NormalizeMappingHold": true,
+          "Collections": {
+            "Mappings": {
+              "Defaults": {
+                "HoldEnabled": false
+              }
+            }
+          }
+        },
+        "Profiles": {
+          "Defaults": {
+            "Attachments": [],
+            "WeaponImage": "",
+            "FireRateRpm": null,
+            "Scope2Standing": [],
+            "Scope2Crouching": [],
+            "SideStanding": [],
+            "SideCrouching": [],
+            "Randomization": {
+              "Speed": 0.1,
+              "Angle": 0.1,
+              "DurationMs": 10.0
+            }
+          },
+          "RemoveProperties": [
+            "SingleShot",
+            "SingleShotHotkey",
+            "SingleShotClickMs"
+          ],
+          "NormalizeRandomization": true
+        },
+        "GlobalMappings": {
+          "Defaults": {
+            "HoldEnabled": false
+          }
+        }
+      },
+      "RemoveProperties": [
+        "SingleShotHotkey",
+        "SingleShotClickMs",
+        "Analog",
+        "ControllerHiding"
+      ]
+    },
+    {
+      "Path": "data/calibrations.json",
+      "Defaults": {},
+      "Collections": {
+        "Calibrations": {
+          "Defaults": {
+            "Horizontal": null,
+            "Vertical": null
+          }
+        }
+      }
+    }
+  ],
+  "RetiredFiles": [
+    "src/SingleShot.ps1",
+    "src/MouseClick.ps1",
+    "src/Analog.ps1",
+    "src/ControllerHiding.ps1"
+  ],
+  "RetiredDirectories": [
+    "data/icons"
+  ]
+}

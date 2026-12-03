@@ -1,0 +1,13 @@
+/data/
+/output/
+/Release/
+/Release-*.zip
+/GameManager.exe
+/Updater.exe
+/UpdateBackups/
+/.update-stage-*/
+/.updater.lock
+/manifest.json
+*.bak
+*.tmp
+*.log

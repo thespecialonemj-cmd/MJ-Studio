@@ -1,0 +1,531 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Studio · Game Manager" Width="1440" Height="900" MinWidth="1000" MinHeight="700" Background="#10151E" Foreground="#E7EDF7" FontFamily="Segoe UI Variable, Segoe UI" FontSize="13" UseLayoutRounding="True" WindowStartupLocation="CenterScreen">
+
+ <Grid Margin="20">
+  <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+  <Grid Margin="0,0,0,16"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+   <StackPanel x:Name="ActiveStancePanel" Grid.Column="2" HorizontalAlignment="Right" Margin="16,0,0,0"><TextBlock Text="AKTIVE HALTUNG" Foreground="#92A4BD" FontSize="11"/><TextBlock x:Name="ActiveStance" Text="Stehen" FontSize="23" FontWeight="SemiBold" Foreground="#60CDFF"/><CheckBox x:Name="HotkeysEnabled" Content="Globale Haltungstasten aktiv" Foreground="White" IsChecked="True" Margin="0,8,8,0"/><StackPanel Orientation="Horizontal" Margin="0,4,0,0"><CheckBox x:Name="WeaponOverlayEnabled" Content="Mini-Overlay im Spiel" Foreground="White" Margin="0,0,4,0" VerticalAlignment="Center" ToolTip="Zeigt das aktive Waffenprofil und die Haltung oben rechts im Spielfenster."/><Button x:Name="WeaponOverlaySettings" Style="{DynamicResource CompactIconButton}" ToolTip="Overlay-Position einstellen" AutomationProperties.Name="Overlay-Position einstellen"><Path Data="{DynamicResource ButtonIcon.Settings}" Width="15" Height="15" Stretch="Uniform" Stroke="#E7EDF7" StrokeThickness="1.4" StrokeLineJoin="Round"/></Button></StackPanel>
+    <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+     <CheckBox x:Name="RecoilOverlayEnabled" Content="Recoil-Overlay im Spiel" Foreground="White" Margin="0,0,4,0" VerticalAlignment="Center"/>
+     <Button x:Name="RecoilOverlaySettings" Style="{DynamicResource CompactIconButton}" ToolTip="Recoil-Overlay einstellen · Position, Zeit und Hotkey" AutomationProperties.Name="Recoil-Overlay einstellen">
+      <Path Data="{DynamicResource ButtonIcon.Settings}" Width="15" Height="15" Stretch="Uniform" Stroke="#E7EDF7" StrokeThickness="1.4" StrokeLineJoin="Round"/>
+     </Button>
+    </StackPanel>
+   </StackPanel>
+   <StackPanel><StackPanel Orientation="Horizontal"><Button x:Name="BrandLogoButton" Width="48" Height="40" MinWidth="0" MinHeight="0" Padding="0" Margin="0,0,8,0" Background="Transparent" BorderThickness="0" Cursor="Hand" AutomationProperties.Name="Changelog öffnen"><Button.Template><ControlTemplate TargetType="Button"><Border x:Name="LogoBorder" Background="{TemplateBinding Background}" CornerRadius="6"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="LogoBorder" Property="Background" Value="#222A36"/></Trigger><Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="LogoBorder" Property="Background" Value="#222A36"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Button.Template><Image x:Name="BrandLogo" Width="48" Height="40" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" AutomationProperties.Name="MJ-Logo"/></Button><TextBlock Text="/ Studio" FontSize="24" FontWeight="Bold" VerticalAlignment="Center"/></StackPanel><TextBlock Text="Game Manager" Foreground="#92A4BD" Margin="0,6,0,0"/><CheckBox x:Name="RecoilEnabled" Content="Mausausgabe aktiv · Links + Rechts halten" Foreground="White" IsChecked="True" Margin="0,10,0,0"/><TextBlock x:Name="RecoilStatus" Text="Bereit · Links + Rechts halten" Foreground="#60CDFF" FontSize="12" Margin="0,5,0,0"/></StackPanel>
+   <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="16,0"><TextBlock Text="AKTUELLE EINGABEN" Foreground="#92A4BD" FontSize="11" TextAlignment="Center"/><Border Background="#222A36" CornerRadius="8" Padding="12" Margin="0,8,0,0"><TextBlock x:Name="InputDisplay" Text="Keine Taste gedrückt" Foreground="#60CDFF" FontSize="16" TextAlignment="Center"/></Border></StackPanel>
+  </Grid>
+  <TabControl x:Name="MainTabs" Style="{DynamicResource NavigationTabs}" Grid.Row="1" SelectedIndex="0" Background="#171D26" BorderThickness="0">
+   <TabItem x:Name="ProfilesTab" Header="Spiele" Tag="&#xE7FC;"><Grid x:Name="ProfilesLayout" Margin="0,14,0,0">
+   <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+   <Grid.ColumnDefinitions><ColumnDefinition Width="190"/><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+  <Border x:Name="CalibrationWarning" Grid.Row="0" Grid.ColumnSpan="3" Width="430" HorizontalAlignment="Center" Background="#3A3021" BorderBrush="#806134" BorderThickness="1" CornerRadius="8" Padding="12" Margin="0,0,0,16" AutomationProperties.LiveSetting="Polite">
+   <StackPanel><TextBlock Text="⚠" FontFamily="Segoe UI Symbol" Foreground="#F4C77D" FontSize="21" TextAlignment="Center"/><TextBlock Text="Bitte zuerst kalibrieren" Foreground="#F4C77D" FontSize="16" FontWeight="SemiBold" TextAlignment="Center"/><TextBlock Text="Für dieses Spiel fehlt eine vollständige Kalibrierung." Foreground="#F4C77D" FontSize="12" TextAlignment="Center" Margin="0,5,0,0"/></StackPanel>
+  </Border>
+   <Border Grid.RowSpan="2" Background="#171D26" CornerRadius="12" Padding="14">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+     <StackPanel>
+      <TextBlock Text="SPIELE" FontWeight="Bold" Margin="0,0,0,14"/>
+      <ListBox x:Name="GameList" Background="Transparent" Foreground="White" BorderThickness="0" Padding="0"
+               ScrollViewer.VerticalScrollBarVisibility="Disabled" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.CanContentScroll="False"/>
+      <Button x:Name="AddGame" Style="{DynamicResource CompactIconButton}" Height="34" Width="Auto" HorizontalAlignment="Stretch"
+              Margin="0,4,0,0" Background="#1C2736" BorderBrush="#40536D" ToolTip="Spiel anlegen" AutomationProperties.Name="Spiel anlegen">
+       <Path Data="{DynamicResource ButtonIcon.Add}" Width="17" Height="17" Stretch="Uniform" Stroke="#E7EDF7" StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+      </Button>
+     </StackPanel>
+    </ScrollViewer>
+   </Border>
+   <ScrollViewer x:Name="ProfileDetailsScroll" Grid.Row="1" Grid.Column="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel>
+    <Grid x:Name="GameHeader" Margin="20,4,20,16"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+     <Grid x:Name="GameIdentity" VerticalAlignment="Center" Margin="0,0,16,0"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><Image x:Name="GameIcon" Width="128" Height="128" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" Margin="0,0,10,0"/><StackPanel Grid.Column="1" VerticalAlignment="Center"><TextBlock x:Name="GameTitle" FontSize="23" FontWeight="SemiBold" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/><TextBlock x:Name="ActiveWeapon" Foreground="#60CDFF" FontSize="12" Margin="0,6,0,0"/><TextBlock x:Name="SensitivityInfo" Foreground="#A4B4C9" FontSize="12" Margin="0,5,0,0"/><TextBlock x:Name="FovInfo" Foreground="#A4B4C9" FontSize="12" Margin="0,5,0,0"/></StackPanel></Grid>
+     <StackPanel x:Name="GameActions" Grid.Column="1" VerticalAlignment="Center">
+      <Button x:Name="OpenMapping" CommandParameter="Mapping" Content="Mappings" HorizontalAlignment="Stretch" Margin="0,0,0,4"/>
+      <TextBlock x:Name="GameProcessStatus" Text="Prozess zuordnen · Ausgabe gesperrt" Foreground="#92A4BD" FontSize="11" MaxWidth="160" Margin="0,4,0,0"/>
+     </StackPanel>
+     <Border x:Name="WeaponCard" Grid.Row="1" Grid.ColumnSpan="2" Background="#11161E" BorderBrush="#304158" BorderThickness="1" CornerRadius="12" Padding="16" Margin="0,16,0,0"><StackPanel>
+      <Grid>
+       <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+       <Grid.ColumnDefinitions><ColumnDefinition x:Name="WeaponRackColumn" Width="150"/><ColumnDefinition x:Name="WeaponRackGap" Width="18"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+       <Border x:Name="WeaponRack" BorderBrush="#304158" BorderThickness="0,0,1,0" Padding="0,0,12,0">
+        <StackPanel>
+         <TextBlock Text="WAFFENPROFILE" Foreground="#A4B4C9" FontSize="11" FontWeight="SemiBold" Margin="0,0,0,8"/>
+         <ListBox x:Name="ProfileList" SelectedValuePath="Id" AutomationProperties.Name="Aktive Waffe" Background="Transparent" BorderThickness="0" Padding="0"
+                  ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled" ScrollViewer.CanContentScroll="False" VirtualizingPanel.IsVirtualizing="False">
+          <ListBox.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ListBox.ItemsPanel>
+          <ListBox.ItemContainerStyle>
+           <Style TargetType="ListBoxItem">
+            <Setter Property="ContextMenu" Value="{DynamicResource WeaponTileMenu}"/>
+            <Setter Property="Width" Value="128"/><Setter Property="Margin" Value="0,0,6,6"/><Setter Property="Padding" Value="8,6"/>
+            <Setter Property="AutomationProperties.Name" Value="{Binding Name}"/><Setter Property="ToolTip" Value="{Binding Name}"/>
+            <Setter Property="Template"><Setter.Value>
+             <ControlTemplate TargetType="ListBoxItem">
+              <Border x:Name="Tile" Background="#1C2736" BorderBrush="#34455D" BorderThickness="1" CornerRadius="7" Padding="{TemplateBinding Padding}"><ContentPresenter/></Border>
+              <ControlTemplate.Triggers>
+               <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Tile" Property="Background" Value="#25384D"/></Trigger>
+               <Trigger Property="IsSelected" Value="True"><Setter TargetName="Tile" Property="Background" Value="#20394D"/><Setter TargetName="Tile" Property="BorderBrush" Value="#60CDFF"/></Trigger>
+               <Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter TargetName="Tile" Property="BorderBrush" Value="#A4E2FF"/></Trigger>
+              </ControlTemplate.Triggers>
+             </ControlTemplate>
+            </Setter.Value></Setter>
+           </Style>
+          </ListBox.ItemContainerStyle>
+          <ListBox.ItemTemplate>
+           <DataTemplate>
+            <StackPanel>
+             <Grid Height="34" Margin="0,0,0,4">
+              <Image Source="{Binding Image}" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"/>
+              <Path Data="{DynamicResource ButtonIcon.Image}" Width="19" Height="19" Stroke="#92A4BD" StrokeThickness="1.1" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center">
+               <Path.Style><Style TargetType="Path"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding Image}" Value="{x:Null}"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></Path.Style>
+              </Path>
+             </Grid>
+             <TextBlock Text="{Binding Name}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" TextAlignment="Center" FontWeight="SemiBold"/>
+            </StackPanel>
+           </DataTemplate>
+          </ListBox.ItemTemplate>
+         </ListBox>
+         <Button x:Name="AddProfile" Style="{DynamicResource CompactIconButton}" Width="128" Height="34" HorizontalAlignment="Left"
+                 Margin="0" Background="#1C2736" BorderBrush="#40536D" ToolTip="Waffe anlegen" AutomationProperties.Name="Waffe anlegen">
+          <Path Data="{DynamicResource ButtonIcon.Add}" Width="17" Height="17" Stretch="Uniform" Stroke="#E7EDF7" StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+         </Button>
+        </StackPanel>
+       </Border>
+       <StackPanel x:Name="WeaponDetailPanel" Grid.Column="2">
+      <StackPanel><TextBlock x:Name="WeaponCardGameName" Text="WAFFENPROFIL" FontSize="10" Foreground="#92A4BD" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/><TextBlock x:Name="ProfileTitle" FontSize="25" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Margin="0,3,0,0"/></StackPanel>
+      <ContentControl x:Name="CardWeaponManagementHost" Margin="0,12,0,0">
+       <ContentControl x:Name="WeaponManagement">
+        <Border x:Name="NewWeaponForm" Visibility="Collapsed" Background="#171D26" BorderBrush="#304158" BorderThickness="1" CornerRadius="8" Margin="0,12,0,0" Padding="12">
+         <StackPanel>
+          <TextBlock x:Name="WeaponEditorTitle" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,10"/>
+          <TextBlock Text="Profilname" Foreground="#A4B4C9" FontSize="12"/>
+          <TextBox x:Name="NewProfileName" AutomationProperties.Name="Profilname" MaxLength="80" Margin="0,6,0,8"/>
+          <WrapPanel><Button x:Name="DraftWeaponImage" CommandParameter="Image" Content="Bild auswählen"/><TextBlock x:Name="DraftWeaponImageName" VerticalAlignment="Center" TextWrapping="Wrap"/></WrapPanel>
+          <TextBlock x:Name="NewWeaponError" Foreground="#F4C77D" FontSize="12" TextWrapping="Wrap" Visibility="Collapsed" Margin="0,0,0,6"/>
+          <WrapPanel Margin="0,8,0,0">
+           <Button x:Name="CreateProfile" CommandParameter="Save" Content="Speichern"/>
+           <Button x:Name="CancelProfile" CommandParameter="Cancel" Content="Abbrechen"/>
+          </WrapPanel>
+         </StackPanel>
+        </Border>
+       </ContentControl>
+      </ContentControl>
+      <StackPanel Margin="0,14,0,10">
+       <Border BorderBrush="#29384E" BorderThickness="1" CornerRadius="8" Padding="14,10">
+        <Border.Background><RadialGradientBrush Center="0.5,0.46" GradientOrigin="0.5,0.46" RadiusX="0.62" RadiusY="0.75"><GradientStop Color="#2B3B52" Offset="0"/><GradientStop Color="#151F2D" Offset="1"/></RadialGradientBrush></Border.Background>
+        <Grid x:Name="WeaponImageArea" Height="180" Margin="0"><Image x:Name="WeaponOverviewImage" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"/><TextBlock x:Name="WeaponImagePlaceholder" Text="Noch kein Waffenbild ausgewählt" FontSize="11" Foreground="#92A4BD" HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center"/></Grid>
+       </Border>
+       <ContentControl x:Name="CardFireRateHost" Margin="0,10,0,14">
+        <Border Background="#1B2432" CornerRadius="7" Padding="12,8">
+         <StackPanel x:Name="FireRatePanel">
+          <WrapPanel>
+           <StackPanel Margin="0,0,24,0">
+            <TextBlock Text="Feuerrate (RPM)" Foreground="#A4B4C9" FontSize="11"/>
+            <TextBox x:Name="FireRateInput" Width="76" ToolTip="Feuerrate der ausgewählten Waffe in RPM" Padding="6,4" Margin="0,4,0,0" FontSize="16" FontWeight="SemiBold"/>
+           </StackPanel>
+           <StackPanel>
+            <TextBlock Text="Zeit pro Kugel (ms)" Foreground="#A4B4C9" FontSize="11"/>
+            <TextBox x:Name="ShotIntervalOutput" IsReadOnly="True" IsTabStop="False" Text="—" Foreground="#60CDFF" Background="Transparent" BorderThickness="0" Padding="0,4,0,0" Margin="0" FontSize="20" FontWeight="SemiBold"/>
+           </StackPanel>
+          </WrapPanel>
+          <TextBlock x:Name="FireRateStatus" Text="60.000 / RPM = Millisekunden pro Kugel" Foreground="#92A4BD" FontSize="10" Margin="0,6,0,0" TextWrapping="Wrap"/>
+         </StackPanel>
+        </Border>
+       </ContentControl>
+       <StackPanel x:Name="WeaponAttachmentSection">
+      <TextBlock Text="ATTACHMENTS" FontSize="11" FontWeight="SemiBold" Foreground="#A4B4C9" Margin="0,0,0,6"/>
+      <Border BorderBrush="#304158" BorderThickness="0,1,0,0">
+       <ListBox x:Name="WeaponAttachmentList" Background="Transparent" Foreground="White" BorderThickness="0" Padding="0" HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled" ScrollViewer.CanContentScroll="False" VirtualizingStackPanel.IsVirtualizing="False">
+        <ListBox.ItemsPanel><ItemsPanelTemplate><StackPanel/></ItemsPanelTemplate></ListBox.ItemsPanel>
+        <ListBox.ItemContainerStyle><Style TargetType="ListBoxItem"><Setter Property="HorizontalContentAlignment" Value="Stretch"/><Setter Property="Padding" Value="0"/><Setter Property="Margin" Value="0"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem"><Border x:Name="AttachmentRow" Background="Transparent" BorderBrush="#304158" BorderThickness="0,0,0,1" Padding="8,5"><ContentPresenter/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="AttachmentRow" Property="Background" Value="#222D3C"/></Trigger><Trigger Property="IsSelected" Value="True"><Setter TargetName="AttachmentRow" Property="Background" Value="#203747"/><Setter TargetName="AttachmentRow" Property="BorderBrush" Value="#60CDFF"/></Trigger><Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter TargetName="AttachmentRow" Property="BorderBrush" Value="#60CDFF"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style></ListBox.ItemContainerStyle>
+        <ListBox.ItemTemplate><DataTemplate><Grid MinHeight="46"><Grid.ColumnDefinitions><ColumnDefinition Width="28"/><ColumnDefinition Width="72"/><ColumnDefinition/></Grid.ColumnDefinitions><TextBlock Text="{Binding Position}" FontFamily="Consolas" FontSize="11" Foreground="#92A4BD" VerticalAlignment="Center"/><Image Grid.Column="1" Source="{Binding Image}" Width="64" Height="44" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"/><TextBlock Grid.Column="2" Text="{Binding Name}" Foreground="#E7EDF7" FontSize="12" VerticalAlignment="Center" TextWrapping="Wrap" ToolTip="{Binding Name}" Margin="10,0,0,0"/></Grid></DataTemplate></ListBox.ItemTemplate>
+       </ListBox>
+      </Border>
+      <TextBlock x:Name="AttachmentEmptyHint" Text="Noch keine Attachments hinzugefügt." Foreground="#92A4BD" FontSize="12" Margin="0,10,0,8"/>
+      <WrapPanel Margin="0,8,0,0"><Button x:Name="AddWeaponAttachment" CommandParameter="Add" Content="Attachment" Padding="8,5" FontSize="11"/><Button x:Name="AttachmentLeft" CommandParameter="MoveUp" Content="Nach oben" Padding="8,5" FontSize="11" ToolTip="Attachment in der Reihenfolge nach oben verschieben"/><Button x:Name="AttachmentRight" CommandParameter="MoveDown" Content="Nach unten" Padding="8,5" FontSize="11" ToolTip="Attachment in der Reihenfolge nach unten verschieben"/><Button x:Name="RemoveWeaponAttachment" CommandParameter="Delete" Content="Entfernen" ToolTip="Ausgewähltes Attachment entfernen" Padding="8,5" FontSize="11"/></WrapPanel>
+       </StackPanel>
+      </StackPanel>
+      <TextBlock x:Name="WeaponOverviewStatus" Text="Nur Darstellung · keine Rechenwirkung." Foreground="#92A4BD" FontSize="11" Margin="0,10,0,0"/>
+       </StackPanel>
+      </Grid>
+     </StackPanel></Border>
+
+    </Grid>
+    <TabControl x:Name="GameTabs" Grid.Row="1" Background="#171D26" BorderThickness="0"><TabItem x:Name="RecoilTab" Header="Recoil" Visibility="Collapsed">
+    <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="22">
+
+     <TextBlock Text="Links + Rechts halten: gespeicherte Kurve der aktiven Haltung einmal ausführen. Loslassen stoppt. Mausausgabe nur bei geöffnetem Recoilbereich und einer anderen Anwendung im Vordergrund. Mitgelieferte Kurven sind Beispieldaten." Foreground="#F4C77D" Margin="0,6,0,16"/>
+     <TextBlock Text="Zufallsbereich ± · Stehen und Knien" FontWeight="SemiBold" Margin="0,8,0,4"/>
+     <Grid Margin="0,0,0,6"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+      <StackPanel Margin="4,0"><TextBlock Text="Geschw. ± (°/s)" Foreground="#92A4BD" FontSize="12"/><TextBox x:Name="RandomSpeedInput"/></StackPanel>
+      <StackPanel Grid.Column="1" Margin="4,0"><TextBlock Text="Richtung ± (°)" Foreground="#92A4BD" FontSize="12"/><TextBox x:Name="RandomAngleInput"/></StackPanel>
+      <StackPanel Grid.Column="2" Margin="4,0"><TextBlock Text="Dauer ± (ms)" Foreground="#92A4BD" FontSize="12"/><TextBox x:Name="RandomDurationInput"/></StackPanel>
+     </Grid>
+     <TextBlock x:Name="RandomizationStatus" Foreground="#92A4BD" FontSize="12" TextWrapping="Wrap" Margin="4,0,0,8"/>
+     <TextBlock Text="Unabhängige Abweichungen pro Tabellenzeile. Geschwindigkeit bleibt bei 0–3600 °/s, Dauer positiv; Winkel laufen über 0°/360° weiter. Die Kurve zeigt die gespeicherten Basiswerte." Foreground="#92A4BD" FontSize="12" TextWrapping="Wrap" Margin="4,0,0,8"/>
+     <WrapPanel x:Name="ScopeCurveSettings" Visibility="Collapsed" Margin="0,0,0,12">
+      <TextBlock Text="Kurven anzeigen" Foreground="#A4B4C9" VerticalAlignment="Center" Margin="0,2,8,2"/>
+      <RadioButton x:Name="Scope1CurveButton" GroupName="ScopeCurves" Style="{DynamicResource ScopeCurveButton}" Content="Scope" IsChecked="True"/>
+      <RadioButton x:Name="Scope2CurveButton" GroupName="ScopeCurves" Style="{DynamicResource ScopeCurveButton}" Content="Scope V2" Visibility="Collapsed"/>
+      <RadioButton x:Name="SideCurveButton" GroupName="ScopeCurves" Style="{DynamicResource ScopeCurveButton}" Content="Sidescope" Visibility="Collapsed"/>
+      <TextBlock x:Name="ActiveScopeStatus" Foreground="#60CDFF" VerticalAlignment="Center" Margin="8,4,0,4"/>
+     </WrapPanel>
+     <Grid x:Name="StanceColumns" Margin="0,0,0,8"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+      <StackPanel x:Name="StandingSection" Grid.Column="0">
+     <TextBlock x:Name="CurveLabel" Text="STEHEN · Kurvenverlauf" Foreground="#60CDFF" Margin="0,12,0,8"/>
+     <Border Background="#11161E" CornerRadius="8" Height="360"><Canvas x:Name="CurveCanvas" ClipToBounds="True" Background="Transparent"/></Border>
+     <TextBlock Text="Eine Kurve: horizontale und vertikale Bewegung (°). Nummerierte Punkte entsprechen den Tabellenzeilen. Die Kurve wird aus den Tabellenwerten berechnet. Änderungen erfolgen ausschließlich in der Tabelle." Foreground="#92A4BD" FontSize="12" Margin="0,8,0,14"/>
+     <TextBlock Text="Kurvenpunkte bearbeiten" FontWeight="SemiBold"/>
+     <TextBlock Text="Jede Zeile wird mit konstanter Geschwindigkeit für die angegebene Dauer ausgeführt, danach folgt die nächste. Richtung: 0° oben · 90° rechts · 180° unten · 270° links. 0 °/s = Pause. Dezimalpunkt oder Komma möglich." Foreground="#92A4BD" FontSize="12" Margin="0,5,0,10"/>
+     <TextBlock x:Name="CurveMigrationHint" Foreground="#F4C77D" Margin="0,0,0,8"/>
+     <DataGrid x:Name="CurveTable" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False" CanUserSortColumns="False" CanUserReorderColumns="False" CanUserResizeRows="False" SelectionMode="Single" SelectionUnit="FullRow" MinHeight="82" MaxHeight="330" RowHeight="44" HeadersVisibility="Column" Background="Transparent" Foreground="#E7EDF7" BorderThickness="0" RowBackground="Transparent" AlternatingRowBackground="Transparent" GridLinesVisibility="None" Margin="0,2,0,8" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+      <DataGrid.Resources>
+       <Style TargetType="DataGridColumnHeader"><Setter Property="Background" Value="Transparent"/><Setter Property="Foreground" Value="#A4B4C9"/><Setter Property="FontSize" Value="12"/><Setter Property="FontWeight" Value="Normal"/><Setter Property="Padding" Value="4,8"/><Setter Property="BorderBrush" Value="#304158"/><Setter Property="BorderThickness" Value="0,0,0,1"/></Style>
+       <Style TargetType="DataGridCell"><Setter Property="Foreground" Value="#E7EDF7"/><Setter Property="Background" Value="#222A36"/><Setter Property="BorderBrush" Value="#304158"/><Setter Property="BorderThickness" Value="1"/><Setter Property="Padding" Value="8,6"/><Setter Property="Margin" Value="4,3"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="DataGridCell"><Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="6" Padding="{TemplateBinding Padding}"><ContentPresenter VerticalAlignment="Center"/></Border></ControlTemplate></Setter.Value></Setter><Style.Triggers><Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter Property="BorderBrush" Value="#60CDFF"/></Trigger><Trigger Property="IsSelected" Value="True"><Setter Property="BorderBrush" Value="#668078"/></Trigger></Style.Triggers></Style>
+       <Style x:Key="CurveValue" TargetType="TextBlock"><Setter Property="Foreground" Value="#E7EDF7"/><Setter Property="VerticalAlignment" Value="Center"/><Setter Property="TextWrapping" Value="NoWrap"/><Setter Property="FontSize" Value="13"/></Style>
+       <Style x:Key="CurveInput" TargetType="TextBox"><Setter Property="Foreground" Value="#E7EDF7"/><Setter Property="CaretBrush" Value="#E7EDF7"/><Setter Property="Background" Value="Transparent"/><Setter Property="BorderThickness" Value="0"/><Setter Property="Padding" Value="0"/><Setter Property="Margin" Value="0"/><Setter Property="VerticalContentAlignment" Value="Center"/><Setter Property="FontSize" Value="13"/></Style>
+      </DataGrid.Resources>
+      <DataGrid.Columns>
+       <DataGridTextColumn Header="Geschw. (°/s)" Binding="{Binding Speed, UpdateSourceTrigger=LostFocus}" ElementStyle="{StaticResource CurveValue}" EditingElementStyle="{StaticResource CurveInput}" Width="*" MinWidth="80"/>
+       <DataGridTextColumn Header="Richtung (°)" Binding="{Binding Angle, UpdateSourceTrigger=LostFocus}" ElementStyle="{StaticResource CurveValue}" EditingElementStyle="{StaticResource CurveInput}" Width="*" MinWidth="80"/>
+       <DataGridTextColumn Header="Dauer (ms)" Binding="{Binding DurationMs, UpdateSourceTrigger=LostFocus}" ElementStyle="{StaticResource CurveValue}" EditingElementStyle="{StaticResource CurveInput}" Width="*" MinWidth="80"/>
+      </DataGrid.Columns>
+     </DataGrid>
+     <WrapPanel><Button x:Name="AddCurvePoint" CommandParameter="Add" Content="Punkt"/><Button x:Name="DeleteCurvePoint" CommandParameter="Delete" Content="Punkt entfernen"/><Button x:Name="CopyCurve" CommandParameter="Copy" Content="Kopieren" ToolTip="Gesamte Tabelle der bearbeiteten Haltung kopieren"/><Button x:Name="PasteCurve" CommandParameter="Paste" Content="Einfügen" ToolTip="Tabelle der bearbeiteten Haltung durch die Zwischenablage ersetzen"/></WrapPanel>
+     <TextBlock x:Name="CurveInputStatus" Text="Werte werden nach der Eingabe automatisch gespeichert · Enter, Tab oder Feld verlassen." Foreground="#92A4BD" FontSize="12" Margin="0,6,0,8"/>
+     <TextBlock Text="Die Mausausgabe rechnet °/s über die Kalibrierung dieses Spiels in Mauswerte um. Für die verwendeten Bewegungsachsen muss eine gültige ADS-Messung vorliegen." Foreground="#92A4BD" FontSize="12" Margin="0,6,0,8"/>
+      </StackPanel>
+      <StackPanel x:Name="CrouchingSection" Grid.Column="2">
+     <TextBlock x:Name="CrouchingCurveLabel" Text="KNIEN · Kurvenverlauf" Foreground="#60CDFF" Margin="0,12,0,8"/>
+     <Border Background="#11161E" CornerRadius="8" Height="360"><Canvas x:Name="CrouchingCurveCanvas" ClipToBounds="True" Background="Transparent"/></Border>
+     <TextBlock Text="Eine Kurve: horizontale und vertikale Bewegung (°). Nummerierte Punkte entsprechen den Tabellenzeilen. Die Kurve wird aus den Tabellenwerten berechnet. Änderungen erfolgen ausschließlich in der Tabelle." Foreground="#92A4BD" FontSize="12" Margin="0,8,0,14"/>
+     <TextBlock Text="Kurvenpunkte bearbeiten" FontWeight="SemiBold"/>
+     <TextBlock Text="Jede Zeile wird mit konstanter Geschwindigkeit für die angegebene Dauer ausgeführt, danach folgt die nächste. Richtung: 0° oben · 90° rechts · 180° unten · 270° links. 0 °/s = Pause. Dezimalpunkt oder Komma möglich." Foreground="#92A4BD" FontSize="12" Margin="0,5,0,10"/>
+     <TextBlock x:Name="CrouchingCurveMigrationHint" Foreground="#F4C77D" Margin="0,0,0,8"/>
+     <DataGrid x:Name="CrouchingCurveTable" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False" CanUserSortColumns="False" CanUserReorderColumns="False" CanUserResizeRows="False" SelectionMode="Single" SelectionUnit="FullRow" MinHeight="82" MaxHeight="330" RowHeight="44" HeadersVisibility="Column" Background="Transparent" Foreground="#E7EDF7" BorderThickness="0" RowBackground="Transparent" AlternatingRowBackground="Transparent" GridLinesVisibility="None" Margin="0,2,0,8" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+      <DataGrid.Resources>
+       <Style TargetType="DataGridColumnHeader"><Setter Property="Background" Value="Transparent"/><Setter Property="Foreground" Value="#A4B4C9"/><Setter Property="FontSize" Value="12"/><Setter Property="FontWeight" Value="Normal"/><Setter Property="Padding" Value="4,8"/><Setter Property="BorderBrush" Value="#304158"/><Setter Property="BorderThickness" Value="0,0,0,1"/></Style>
+       <Style TargetType="DataGridCell"><Setter Property="Foreground" Value="#E7EDF7"/><Setter Property="Background" Value="#222A36"/><Setter Property="BorderBrush" Value="#304158"/><Setter Property="BorderThickness" Value="1"/><Setter Property="Padding" Value="8,6"/><Setter Property="Margin" Value="4,3"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="DataGridCell"><Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="6" Padding="{TemplateBinding Padding}"><ContentPresenter VerticalAlignment="Center"/></Border></ControlTemplate></Setter.Value></Setter><Style.Triggers><Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter Property="BorderBrush" Value="#60CDFF"/></Trigger><Trigger Property="IsSelected" Value="True"><Setter Property="BorderBrush" Value="#668078"/></Trigger></Style.Triggers></Style>
+       <Style x:Key="CurveValue" TargetType="TextBlock"><Setter Property="Foreground" Value="#E7EDF7"/><Setter Property="VerticalAlignment" Value="Center"/><Setter Property="TextWrapping" Value="NoWrap"/><Setter Property="FontSize" Value="13"/></Style>
+       <Style x:Key="CurveInput" TargetType="TextBox"><Setter Property="Foreground" Value="#E7EDF7"/><Setter Property="CaretBrush" Value="#E7EDF7"/><Setter Property="Background" Value="Transparent"/><Setter Property="BorderThickness" Value="0"/><Setter Property="Padding" Value="0"/><Setter Property="Margin" Value="0"/><Setter Property="VerticalContentAlignment" Value="Center"/><Setter Property="FontSize" Value="13"/></Style>
+      </DataGrid.Resources>
+      <DataGrid.Columns>
+       <DataGridTextColumn Header="Geschw. (°/s)" Binding="{Binding Speed, UpdateSourceTrigger=LostFocus}" ElementStyle="{StaticResource CurveValue}" EditingElementStyle="{StaticResource CurveInput}" Width="*" MinWidth="80"/>
+       <DataGridTextColumn Header="Richtung (°)" Binding="{Binding Angle, UpdateSourceTrigger=LostFocus}" ElementStyle="{StaticResource CurveValue}" EditingElementStyle="{StaticResource CurveInput}" Width="*" MinWidth="80"/>
+       <DataGridTextColumn Header="Dauer (ms)" Binding="{Binding DurationMs, UpdateSourceTrigger=LostFocus}" ElementStyle="{StaticResource CurveValue}" EditingElementStyle="{StaticResource CurveInput}" Width="*" MinWidth="80"/>
+      </DataGrid.Columns>
+     </DataGrid>
+     <WrapPanel><Button x:Name="CrouchingAddCurvePoint" CommandParameter="Add" Content="Punkt"/><Button x:Name="CrouchingDeleteCurvePoint" CommandParameter="Delete" Content="Punkt entfernen"/><Button x:Name="CrouchingCopyCurve" CommandParameter="Copy" Content="Kopieren" ToolTip="Gesamte Tabelle der bearbeiteten Haltung kopieren"/><Button x:Name="CrouchingPasteCurve" CommandParameter="Paste" Content="Einfügen" ToolTip="Tabelle der bearbeiteten Haltung durch die Zwischenablage ersetzen"/></WrapPanel>
+     <TextBlock x:Name="CrouchingCurveInputStatus" Text="Werte werden nach der Eingabe automatisch gespeichert · Enter, Tab oder Feld verlassen." Foreground="#92A4BD" FontSize="12" Margin="0,6,0,8"/>
+     <TextBlock Text="Die Mausausgabe rechnet °/s über die Kalibrierung dieses Spiels in Mauswerte um. Für die verwendeten Bewegungsachsen muss eine gültige ADS-Messung vorliegen." Foreground="#92A4BD" FontSize="12" Margin="0,6,0,8"/>
+      </StackPanel>
+     </Grid>
+
+    </StackPanel></ScrollViewer></TabItem>
+    <TabItem x:Name="NewGameTab" Header="Spiel anlegen" Visibility="Collapsed">
+     <ContentControl x:Name="NewGameHost" Margin="20,4,20,16" MaxWidth="620" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"/>
+    </TabItem>
+    <TabItem x:Name="NewWeaponTab" Header="Waffe anlegen" Visibility="Collapsed">
+     <ContentControl x:Name="NewWeaponHost" Margin="22,0,22,16" MaxWidth="600" HorizontalAlignment="Left" HorizontalContentAlignment="Stretch" MinWidth="300"/>
+    </TabItem>
+    <TabItem x:Name="CalibrationTab" Visibility="Collapsed" Header="Kalibrierung"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="22">
+     <TextBlock x:Name="CalibrationTitle" Text="Spielkalibrierung" FontSize="23" FontWeight="SemiBold"/>
+     <Border Background="#3A3021" CornerRadius="8" Padding="14" Margin="0,12,0,0"><TextBlock x:Name="AdsCalibrationHint" Text="IM ADS KALIBRIEREN · Während der gesamten Messung durch das verwendete Visier zielen. Beide Achsen werden fest über 180° gemessen." Foreground="#F4C77D" FontSize="16" FontWeight="SemiBold"/></Border>
+     <TextBlock Text="Diese Kalibrierung gilt für alle Waffen des ausgewählten Spiels." Foreground="#92A4BD" Margin="0,10,0,16"/>
+     <Button x:Name="BackToRecoil" CommandParameter="Back" Content="Zurück zu Recoil" HorizontalAlignment="Left"/>
+     <WrapPanel Margin="0,8,0,0"><TextBlock Text="MAUS-DPI" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,14,0"/><TextBox x:Name="DpiInput" Text="800" Width="120" Margin="0,4,14,4"/><Button x:Name="SaveDpi" CommandParameter="Save" Content="DPI übernehmen"/></WrapPanel>
+     <TextBlock Text="Eine DPI-Änderung verwirft beide Achsenmessungen dieser Kalibrierung." Foreground="#F4C77D" FontSize="12" Margin="0,6,0,16"/>
+     <TextBlock Text="MESSACHSE · MESSWINKEL FEST 180°" FontWeight="Bold"/>
+     <ComboBox x:Name="MeasurementAxis" SelectedIndex="0" Padding="9" Margin="0,6,0,10"><ComboBoxItem Content="Horizontal · 180°"/><ComboBoxItem Content="Vertikal · 180°"/></ComboBox>
+     <TextBlock x:Name="CalibrationStatus" Text="Bereit · F8 startet die Messung" FontSize="18" Foreground="#60CDFF" Margin="0,20,0,12"/>
+     <TextBlock x:Name="CalibrationResult" FontSize="17"/>
+     <Button x:Name="CancelCalibration" CommandParameter="Cancel" Content="Messung abbrechen" HorizontalAlignment="Left" Margin="0,22,0,0"/>
+     <TextBlock Text="Im ADS bleiben. Horizontal: Ausgangsrichtung anvisieren, F8 drücken, genau 180° in die Gegenrichtung drehen und erneut F8 drücken. Vertikal: genau nach unten zielen, F8 drücken, bis genau nach oben schwenken (180°) und erneut F8 drücken. Der vertikale Blickbereich muss tatsächlich 180° ermöglichen. An der Blickgrenze sofort stoppen; zusätzliche Mausbewegung verfälscht das Ergebnis." Foreground="#92A4BD" Margin="0,18,0,0"/>
+     <TextBlock Text="F8 misst ausschließlich bei geöffnetem Reiter Kalibrierung die oben ausgewählte Kalibrierung, auch wenn du danach ins Spiel wechselst. Beim Wechsel in einen anderen Reiter wird die Messung abgebrochen. Ohne Richtungswechsel messen und keine weiteren Mäuse bewegen. Bei geänderter Spielempfindlichkeit oder Zoom neu kalibrieren; die Werte gelten für alle Waffen des Spiels. Für F8 zuerst den Fokus aus Textfeldern nehmen." Foreground="#92A4BD" Margin="0,24,0,0"/>
+    </StackPanel></ScrollViewer></TabItem>
+    <TabItem x:Name="MappingTab" Header="Mapping" Visibility="Collapsed">
+     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel Margin="18,22" MaxWidth="1120">
+      <DockPanel Margin="0,0,0,8">
+       <Button DockPanel.Dock="Right" x:Name="BackFromMapping" CommandParameter="Back" Content="Zurück" HorizontalAlignment="Right"/>
+       <DockPanel HorizontalAlignment="Left">
+        <ToggleButton x:Name="GameMappingInfoButton" DockPanel.Dock="Right" Style="{DynamicResource SectionInfoToggle}" ToolTip="Info zu Spielprofil-Mappings" AutomationProperties.Name="Info zu Spielprofil-Mappings"/>
+        <TextBlock x:Name="MappingTitle" Text="Mapping" FontSize="23" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+       </DockPanel>
+      </DockPanel>
+      <TextBlock Text="Gilt für alle Waffenprofile dieses Spiels. Globale Zuordnungen haben bei gleicher Eingabe Vorrang." Foreground="#A4B4C9" Margin="0,0,0,14"/>
+      <Border x:Name="GameMappingInfoPanel" Style="{DynamicResource SectionInfoPanel}" Tag="{Binding IsChecked, ElementName=GameMappingInfoButton}" Margin="0,0,0,12">
+       <StackPanel>
+        <TextBlock Text="Spielprofil-Mappings ersetzen Eingaben im Vordergrundprozess dieses Spiels, solange der Bereich „Spiele“ aktiv ist. Globale Mappings haben bei gleicher Eingabe Vorrang." TextWrapping="Wrap" Foreground="#E7EDF7" Margin="0,0,0,6"/>
+        <ContentPresenter Content="Spielprofil-Mappings" ContentTemplate="{DynamicResource MappingInfoDetails}"/>
+       </StackPanel>
+      </Border>
+      <Border Background="#1B2432" BorderBrush="#34455A" BorderThickness="1" CornerRadius="8"><StackPanel>
+       <Border Style="{DynamicResource CompactSectionHeading}" CornerRadius="7,7,0,0"><DockPanel>
+        <WrapPanel DockPanel.Dock="Right" HorizontalAlignment="Right">
+         <TextBlock Text="Gemeinsame Haltezeit (ms)" VerticalAlignment="Center" Margin="0,0,8,0"/>
+         <TextBox x:Name="MappingHoldInput" Text="300" Width="78" Margin="0" AutomationProperties.Name="Haltezeit für dieses Spiel in Millisekunden"/>
+        </WrapPanel>
+        <TextBlock Text="Zuordnungen" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"/>
+       </DockPanel></Border>
+       <DataGrid x:Name="MappingTable" Style="{DynamicResource CompactMappingGrid}" Tag="{Binding Text,ElementName=MappingHoldInput}">
+       <DataGrid.Columns>
+        <DataGridTemplateColumn Header="Status" Width="78"/>
+        <DataGridTemplateColumn Header="Eingabe" Width="*" MinWidth="150"/>
+        <DataGridTemplateColumn Header="Ausgabe" Width="*" MinWidth="150"/>
+        <DataGridTemplateColumn Header="Auslösung" Width="*" MinWidth="200"/>
+       </DataGrid.Columns>
+      </DataGrid>
+       <WrapPanel Margin="12,7,12,4">
+        <Button x:Name="AddMapping" CommandParameter="Add" Content="Zuordnung hinzufügen"/>
+        <Button x:Name="DeleteMapping" CommandParameter="Delete" Content="Auswahl entfernen"/>
+       </WrapPanel>
+       <TextBlock x:Name="MappingStatus" Text="Änderungen werden automatisch gespeichert." Foreground="#A4B4C9" Margin="12,0,12,9"/>
+      </StackPanel></Border>
+     </StackPanel></ScrollViewer>
+    </TabItem>
+    </TabControl></StackPanel></ScrollViewer></Grid></TabItem>
+    <TabItem x:Name="HotkeysTab" Header="Hotkeys" Tag="&#xE765;">
+     <ScrollViewer x:Name="HotkeysScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel Margin="22" MaxWidth="1120">
+      <TextBlock Text="Hotkeys" FontSize="23" FontWeight="SemiBold"/>
+      <TextBlock Text="Globale Zuordnungen · aktiv im Vordergrundprozess des ausgewählten Spiels" Foreground="#A4B4C9" Margin="0,5,0,14"/>
+      <Border Background="#1B2432" BorderBrush="#34455A" BorderThickness="1" CornerRadius="8"><StackPanel>
+       <Border Style="{DynamicResource CompactSectionHeading}" CornerRadius="7,7,0,0">
+        <StackPanel Orientation="Horizontal">
+         <TextBlock Text="Haltungstasten" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"/>
+         <ToggleButton x:Name="StanceInfoButton" Style="{DynamicResource SectionInfoToggle}" ToolTip="Info zu Haltungstasten" AutomationProperties.Name="Info zu Haltungstasten"/>
+        </StackPanel>
+       </Border>
+       <Border x:Name="StanceInfoPanel" Style="{DynamicResource SectionInfoPanel}" Tag="{Binding IsChecked, ElementName=StanceInfoButton}">
+        <StackPanel>
+         <TextBlock Text="Die Tasten wählen im Game Manager die Haltung Stehen oder Knien. Die Auswahl gilt für Spiele mit aktiviertem Recoil und zugeordnetem Spielprozess im Vordergrund. Die Eingabe wird weiterhin an das Spiel weitergegeben." Foreground="#E7EDF7"/>
+         <TextBlock Text="Über „Hinzufügen“ kannst du je Haltung mehrere Tastatur- oder Maustasten aufnehmen. Unter „Tastenliste bearbeiten“ kannst du Tasten ergänzen oder entfernen und die Liste speichern. Oben im Fenster lassen sich globale Haltungstasten ein- oder ausschalten." Foreground="#A4B4C9" Margin="0,6,0,0"/>
+         <TextBlock Text="F8 bleibt für die Kalibrierung reserviert. Shift wechselt die Haltung nur bei losgelassener rechter Maustaste." Foreground="#A4B4C9" Margin="0,6,0,0"/>
+        </StackPanel>
+       </Border>
+       <DockPanel Margin="12,5,12,4">
+        <Button DockPanel.Dock="Right" x:Name="AddStandingHotkey" CommandParameter="Add" Content="Hinzufügen" AutomationProperties.Name="Hotkey für Stehen hinzufügen"/>
+        <TextBlock DockPanel.Dock="Left" Text="Stehen" Width="100" FontWeight="SemiBold" VerticalAlignment="Center"/>
+        <ItemsControl x:Name="StandingKeycaps" Style="{DynamicResource CompactStanceKeys}" VerticalAlignment="Center"/>
+       </DockPanel>
+       <Border BorderBrush="#304158" BorderThickness="0,1,0,0" Margin="12,0"/>
+       <DockPanel Margin="12,5,12,4">
+        <Button DockPanel.Dock="Right" x:Name="AddCrouchingHotkey" CommandParameter="Add" Content="Hinzufügen" AutomationProperties.Name="Hotkey für Knien hinzufügen"/>
+        <TextBlock DockPanel.Dock="Left" Text="Knien" Width="100" FontWeight="SemiBold" VerticalAlignment="Center"/>
+        <ItemsControl x:Name="CrouchingKeycaps" Style="{DynamicResource CompactStanceKeys}" VerticalAlignment="Center"/>
+       </DockPanel>
+       <Expander Style="{DynamicResource CompactExpander}" Header="Tastenliste bearbeiten" Margin="12,0,12,8"><StackPanel Margin="0,8,0,0">
+        <TextBlock Text="Tasten durch Kommas trennen, z. B. Leertaste, 1, Shift oder Maus 4. Für die Kommataste „Komma“ eingeben. F8 bleibt reserviert." TextWrapping="Wrap" Foreground="#A4B4C9"/>
+        <WrapPanel Margin="0,5,0,0">
+         <TextBlock Text="Stehen" Width="65" VerticalAlignment="Center"/><TextBox x:Name="StandingKeys" Width="230" AutomationProperties.Name="Tastenliste Stehen"/>
+         <TextBlock Text="Knien" Width="65" VerticalAlignment="Center"/><TextBox x:Name="CrouchingKeys" Width="230" AutomationProperties.Name="Tastenliste Knien"/>
+         <Button x:Name="SaveKeys" CommandParameter="Save" Content="Tasten speichern"/>
+        </WrapPanel>
+       </StackPanel></Expander>
+      </StackPanel></Border>
+      <Border Background="#1B2432" BorderBrush="#34455A" BorderThickness="1" CornerRadius="8" Margin="0,12,0,0"><StackPanel>
+       <Border Style="{DynamicResource CompactSectionHeading}" CornerRadius="7,7,0,0"><DockPanel>
+        <WrapPanel DockPanel.Dock="Right" HorizontalAlignment="Right">
+         <TextBlock Text="Gemeinsame Haltezeit (ms)" VerticalAlignment="Center" Margin="0,0,8,0"/>
+         <TextBox x:Name="GlobalMappingHoldInput" Text="300" Width="78" Margin="0" AutomationProperties.Name="Globale Haltezeit in Millisekunden"/>
+        </WrapPanel>
+        <StackPanel Orientation="Horizontal">
+         <TextBlock Text="Globale Mappings" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"/>
+         <ToggleButton x:Name="GlobalMappingInfoButton" Style="{DynamicResource SectionInfoToggle}" ToolTip="Info zu globalen Mappings" AutomationProperties.Name="Info zu globalen Mappings"/>
+        </StackPanel>
+       </DockPanel></Border>
+       <Border x:Name="GlobalMappingInfoPanel" Style="{DynamicResource SectionInfoPanel}" Tag="{Binding IsChecked, ElementName=GlobalMappingInfoButton}">
+        <StackPanel>
+         <TextBlock Text="Globale Mappings ersetzen Eingaben für alle Spielprofile im Vordergrundprozess des ausgewählten Spiels. Bei gleicher Eingabe haben sie Vorrang vor den Zuordnungen im Spielprofil." TextWrapping="Wrap" Foreground="#E7EDF7" Margin="0,0,0,6"/>
+         <ContentPresenter Content="Globale Mappings" ContentTemplate="{DynamicResource MappingInfoDetails}"/>
+        </StackPanel>
+       </Border>
+       <DataGrid x:Name="GlobalMappingTable" Style="{DynamicResource CompactMappingGrid}" Tag="{Binding Text,ElementName=GlobalMappingHoldInput}">
+       <DataGrid.Columns>
+        <DataGridTemplateColumn Header="Status" Width="78"/>
+        <DataGridTemplateColumn Header="Eingabe" Width="*" MinWidth="150"/>
+        <DataGridTemplateColumn Header="Ausgabe" Width="*" MinWidth="150"/>
+        <DataGridTemplateColumn Header="Auslösung" Width="*" MinWidth="200"/>
+       </DataGrid.Columns>
+      </DataGrid>
+       <WrapPanel Margin="12,7,12,4">
+        <Button x:Name="AddGlobalMapping" CommandParameter="Add" Content="Zuordnung hinzufügen"/>
+        <Button x:Name="DeleteGlobalMapping" CommandParameter="Delete" Content="Auswahl entfernen"/>
+       </WrapPanel>
+       <TextBlock x:Name="GlobalMappingStatus" Text="Globale Zuordnungen gelten für alle Spiele und Waffen." Foreground="#92A4BD" Margin="12,0,12,9"/>
+      </StackPanel></Border>
+      <Border Background="#1B2432" BorderBrush="#34455A" BorderThickness="1" CornerRadius="8" Margin="0,12,0,0"><StackPanel>
+       <Border Style="{DynamicResource CompactSectionHeading}" CornerRadius="7,7,0,0"><DockPanel>
+        <TextBlock DockPanel.Dock="Right" Text="50 ms gedrückt · 50 ms Pause" Foreground="#A4B4C9" VerticalAlignment="Center"/>
+        <StackPanel Orientation="Horizontal">
+         <TextBlock Text="Autoclicker" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"/>
+         <ToggleButton x:Name="AutoclickerInfoButton" Style="{DynamicResource SectionInfoToggle}" ToolTip="Info zum Autoclicker" AutomationProperties.Name="Info zum Autoclicker"/>
+        </StackPanel>
+       </DockPanel></Border>
+       <Border x:Name="AutoclickerInfoPanel" Style="{DynamicResource SectionInfoPanel}" Tag="{Binding IsChecked, ElementName=AutoclickerInfoButton}">
+        <StackPanel>
+         <TextBlock Text="Der Autoclicker wiederholt Linksklicks im ausgewählten Spiel. Jeder Klick hält die linke Maustaste 50 ms gedrückt und pausiert danach 50 ms. Beim Verlassen des Spielfensters schaltet er sich aus." Foreground="#E7EDF7"/>
+         <TextBlock Text="Über „Aufnehmen“ legst du den Hotkey zum Ein- und Ausschalten fest. Mit „Hotkey entfernen“ löschst du die Belegung. Die Anzeige „Ein“ oder „Aus“ zeigt den aktuellen Zustand." Foreground="#A4B4C9" Margin="0,6,0,0"/>
+        </StackPanel>
+       </Border>
+       <DockPanel Margin="12,5,12,6">
+        <WrapPanel DockPanel.Dock="Right" HorizontalAlignment="Right">
+         <Button x:Name="CaptureAutoclickerKey" CommandParameter="Capture" Content="Aufnehmen"/>
+         <Button x:Name="RemoveAutoclickerKey" CommandParameter="Delete" Content="Hotkey entfernen"/>
+        </WrapPanel>
+        <WrapPanel VerticalAlignment="Center">
+         <TextBlock Text="Umschalten" Width="100" FontWeight="SemiBold" VerticalAlignment="Center"/>
+         <Border Style="{DynamicResource CompactKeycap}" Margin="0,0,10,0"><TextBlock x:Name="AutoclickerKeyLabel" FontWeight="SemiBold"/></Border>
+         <TextBlock x:Name="AutoclickerState" Text="Aus" Foreground="#A4B4C9" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,8,0"/>
+        </WrapPanel>
+       </DockPanel>
+      </StackPanel></Border>
+     </StackPanel></ScrollViewer>
+    </TabItem>
+
+    <TabItem x:Name="AnalogTab" Header="Analog" Tag="&#xE7FC;">
+     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+      <StackPanel Margin="22" MaxWidth="780" HorizontalAlignment="Left">
+       <TextBlock Text="Analog" FontSize="23" FontWeight="SemiBold"/>
+       <Grid Margin="0,12,0,0">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="326"/></Grid.ColumnDefinitions>
+        <StackPanel Margin="0,0,16,0">
+         <Border Background="#202A39" BorderBrush="#40536D" BorderThickness="1" CornerRadius="8" Padding="14" Margin="0,0,0,16">
+          <StackPanel>
+           <TextBlock Text="Steam Input für das Spiel einrichten" FontWeight="SemiBold" Margin="0,0,0,6"/>
+           <TextBlock Foreground="#CFD9E8" TextWrapping="Wrap" Text="Im Steam-Controller-Layout für das jeweilige Spiel den linken Stick deaktivieren. Alternativ sein Verhalten von Analogstick auf Steuerkreuz umstellen und alle Richtungen unbelegt lassen. So soll das Spiel nur die WASD-Ausgabe des Game Managers für diesen Stick erhalten."/>
+           <TextBlock Foreground="#CFD9E8" TextWrapping="Wrap" Margin="0,6,0,0" Text="Spiele außerhalb von Steam als Steam-fremdes Spiel zur Bibliothek hinzufügen und über Steam starten, damit Steam Input das Controller-Layout anwenden kann."/>
+          </StackPanel>
+         </Border>
+         <CheckBox x:Name="AnalogEnabled" Content="Analogen Stick als WASD ausgeben"/>
+         <WrapPanel Margin="0,12,0,0">
+          <TextBlock Text="XInput-Controller" VerticalAlignment="Center" Margin="0,0,10,0"/>
+          <ComboBox x:Name="AnalogController" Width="120" AutomationProperties.Name="XInput-Controller">
+           <ComboBoxItem Content="Controller 1"/><ComboBoxItem Content="Controller 2"/><ComboBoxItem Content="Controller 3"/><ComboBoxItem Content="Controller 4"/>
+          </ComboBox>
+         </WrapPanel>
+         <TextBlock Text="Schleichtasten" FontSize="16" FontWeight="SemiBold" Margin="0,14,0,4"/>
+         <TextBlock Text="Schleichtasten werden ab 5 % Ausschlag bis zur eingestellten Obergrenze zusätzlich gehalten." Foreground="#A4B4C9" TextWrapping="Wrap"/>
+         <WrapPanel Margin="0,6,0,0">
+          <TextBlock Text="Obergrenze (%)" VerticalAlignment="Center" Margin="0,0,8,0"/>
+          <TextBox x:Name="AnalogSneakMax" Width="74" AutomationProperties.Name="Schleichgrenze in Prozent" Margin="0,2,6,2"/>
+          <Button x:Name="AnalogSaveSneakMax" CommandParameter="Save" Content="Übernehmen" AutomationProperties.Name="Schleichgrenze übernehmen"/>
+         </WrapPanel>
+         <TextBlock x:Name="AnalogSneakMaxStatus" Foreground="#F4C77D" TextWrapping="Wrap"/>
+         <ListBox x:Name="AnalogSneakKeys" DisplayMemberPath="Label" SelectedValuePath="Key" MinHeight="34" MaxHeight="140" AutomationProperties.Name="Zugewiesene Schleichtasten" Margin="0,8,0,4"/>
+         <WrapPanel>
+          <Button x:Name="AnalogCaptureKey" CommandParameter="Capture" Content="Schleichtaste aufnehmen …"/>
+          <Button x:Name="AnalogRemoveKey" CommandParameter="Delete" Content="Taste entfernen"/>
+         </WrapPanel>
+        </StackPanel>
+        <Border Grid.Column="1" Background="#11161E" BorderBrush="#364558" BorderThickness="1" CornerRadius="8" Padding="14" VerticalAlignment="Top">
+         <StackPanel>
+          <DockPanel Margin="0,0,0,4">
+           <TextBlock x:Name="AnalogRadarTolerance" DockPanel.Dock="Right" Foreground="#A4B4C9" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+           <TextBlock Text="Linker Stick" FontSize="16" FontWeight="SemiBold"/>
+          </DockPanel>
+          <Viewbox Width="290" Height="274" Stretch="Uniform" AutomationProperties.Name="Sektorradar für den linken Stick">
+           <Canvas Width="290" Height="290" IsHitTestVisible="False">
+            <Canvas x:Name="AnalogRadarSectors" Width="290" Height="290"/>
+            <Ellipse Canvas.Left="42" Canvas.Top="42" Width="206" Height="206" Stroke="#536479"/>
+            <Ellipse x:Name="AnalogRadarSneakRing" Fill="#1289E4C6" Stroke="#8989E4C6"/>
+            <Ellipse Canvas.Left="139.85" Canvas.Top="139.85" Width="10.3" Height="10.3" Fill="#171F2A" Stroke="#71869E"/>
+            <Canvas x:Name="AnalogRadarLabels" Width="290" Height="290"/>
+            <Line x:Name="AnalogRadarVector" X1="145" Y1="145" X2="145" Y2="145" Stroke="#60CDFF" StrokeThickness="2" Visibility="Collapsed"/>
+            <Ellipse x:Name="AnalogRadarMarker" Canvas.Left="139" Canvas.Top="139" Width="12" Height="12" Fill="#60CDFF" Stroke="#11161E" StrokeThickness="2" Visibility="Collapsed"/>
+           </Canvas>
+          </Viewbox>
+          <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,10">
+           <Ellipse Width="9" Height="9" Fill="#8989E4C6" VerticalAlignment="Center" Margin="0,0,6,0"/>
+           <TextBlock x:Name="AnalogRadarZone" Text="Schleichbereich · 5–50 %" Foreground="#A4B4C9"/>
+          </StackPanel>
+          <TextBlock x:Name="AnalogInputStatus" Text="—" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,8"/>
+          <TextBlock Text="Digitale Tasten" Foreground="#A4B4C9"/>
+          <TextBlock x:Name="AnalogOutputStatus" Text="—" Foreground="#60CDFF" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,2,0,4"/>
+          <TextBlock x:Name="AnalogModeStatus" Foreground="#A4B4C9" TextWrapping="Wrap"/>
+         </StackPanel>
+        </Border>
+       </Grid>
+      </StackPanel>
+     </ScrollViewer>
+    </TabItem>
+    <TabItem x:Name="CrosshairTab" Header="Crosshair" Tag="Crosshair" Padding="6,13">
+     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+      <Grid Margin="22">
+       <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+       <StackPanel Margin="0,0,0,20">
+        <TextBlock Text="Crosshair" FontSize="23" FontWeight="SemiBold"/>
+        <TextBlock Text="Dein Fadenkreuz. Direkt auf dem Bildschirm." Foreground="#A4B4C9" Margin="0,6,0,0"/>
+       </StackPanel>
+       <Grid Grid.Row="1">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="300"/><ColumnDefinition Width="24"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+        <StackPanel>
+         <Border Background="#171F2A" BorderBrush="#364558" BorderThickness="1" CornerRadius="12" Padding="18" Margin="0,0,0,14">
+          <StackPanel>
+           <TextBlock Text="Gestaltung" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,14"/>
+           <TextBlock Text="Form" Foreground="#A4B4C9" Margin="0,0,0,5"/>
+           <ComboBox x:Name="CrosshairShape" AutomationProperties.Name="Crosshair-Form">
+            <ComboBoxItem Content="Kreuz" Tag="Cross"/><ComboBoxItem Content="Punkt" Tag="Dot"/><ComboBoxItem Content="Kreis" Tag="Circle"/><ComboBoxItem Content="Kreis mit Punkt" Tag="CircleDot"/>
+           </ComboBox>
+           <DockPanel Margin="0,14,0,5"><TextBlock x:Name="CrosshairSizeValue" DockPanel.Dock="Right" Foreground="#60CDFF"/><TextBlock Text="Größe" Foreground="#A4B4C9"/></DockPanel>
+           <Slider x:Name="CrosshairSize" Minimum="4" Maximum="80" TickFrequency="1" IsSnapToTickEnabled="True" AutomationProperties.Name="Größe in Pixeln"/>
+           <DockPanel Margin="0,12,0,5"><TextBlock x:Name="CrosshairStrokeValue" DockPanel.Dock="Right" Foreground="#60CDFF"/><TextBlock Text="Linienstärke" Foreground="#A4B4C9"/></DockPanel>
+           <Slider x:Name="CrosshairStroke" Minimum="1" Maximum="8" TickFrequency="1" IsSnapToTickEnabled="True" AutomationProperties.Name="Linienstärke in Pixeln"/>
+           <TextBlock Text="Farbe" Foreground="#A4B4C9" Margin="0,14,0,5"/>
+           <DockPanel>
+            <Button x:Name="CrosshairPickColor" DockPanel.Dock="Right" CommandParameter="Image" Content="Wählen" Margin="6,0,0,0"/>
+            <Border x:Name="CrosshairColorMark" DockPanel.Dock="Left" Width="25" CornerRadius="6" Margin="0,2,8,2"/>
+            <TextBox x:Name="CrosshairColor" AutomationProperties.Name="Farbe als Hexwert" Margin="0"/>
+           </DockPanel>
+          </StackPanel>
+         </Border>
+         <Border Background="#171F2A" BorderBrush="#364558" BorderThickness="1" CornerRadius="12" Padding="18" Margin="0,0,0,14">
+          <StackPanel>
+           <TextBlock Text="Position" FontSize="16" FontWeight="SemiBold"/>
+           <TextBlock Text="Versatz zur Bildschirmmitte in Pixeln" Foreground="#A4B4C9" TextWrapping="Wrap" Margin="0,6,0,10"/>
+           <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+            <StackPanel><TextBlock Text="X · horizontal" Foreground="#A4B4C9"/><TextBox x:Name="CrosshairOffsetX" AutomationProperties.Name="Horizontaler Versatz in Pixeln" Margin="0,5,0,0"/></StackPanel>
+            <StackPanel Grid.Column="2"><TextBlock Text="Y · vertikal" Foreground="#A4B4C9"/><TextBox x:Name="CrosshairOffsetY" AutomationProperties.Name="Vertikaler Versatz in Pixeln" Margin="0,5,0,0"/></StackPanel>
+           </Grid>
+           <Button x:Name="CrosshairCenter" CommandParameter="Calibrate" Content="Auf Mitte zurücksetzen" HorizontalAlignment="Left" Margin="0,12,0,0"/>
+          </StackPanel>
+         </Border>
+         <Border Background="#171F2A" BorderBrush="#364558" BorderThickness="1" CornerRadius="12" Padding="18">
+          <StackPanel>
+           <TextBlock Text="Hotkey zum Ausblenden" FontSize="16" FontWeight="SemiBold"/>
+           <TextBlock x:Name="CrosshairHideKey" Foreground="#60CDFF" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,12,0,8"/>
+           <WrapPanel><Button x:Name="CrosshairCaptureKey" CommandParameter="Capture" Content="Taste aufnehmen …" Margin="0,0,0,6"/><Button x:Name="CrosshairResetKey" CommandParameter="Update" Content="Rechte Maustaste" Margin="0,0,0,6"/></WrapPanel>
+           <TextBlock Text="Verhalten" Foreground="#A4B4C9" Margin="0,6,0,5"/>
+           <ComboBox x:Name="CrosshairHideMode" AutomationProperties.Name="Verhalten des Ausblend-Hotkeys">
+            <ComboBoxItem Content="Während Halten ausblenden" Tag="Hold"/>
+            <ComboBoxItem Content="Pro Tastendruck umschalten" Tag="Toggle"/>
+           </ComboBox>
+           <TextBlock Text="Halten: beim Loslassen wieder sichtbar. Umschalten: der nächste Druck blendet es wieder ein." Foreground="#A4B4C9" TextWrapping="Wrap" Margin="0,10,0,0"/>
+          </StackPanel>
+         </Border>
+         <TextBlock x:Name="CrosshairSaveStatus" Text="Automatisch gespeichert" Foreground="#A4B4C9" TextWrapping="Wrap" Margin="0,12,0,0"/>
+        </StackPanel>
+        <StackPanel Grid.Column="2">
+         <Border Background="#111922" BorderBrush="#364558" BorderThickness="1" CornerRadius="12" Padding="20">
+          <StackPanel>
+           <StackPanel><TextBlock Text="Live-Vorschau" FontSize="16" FontWeight="SemiBold"/><TextBlock x:Name="CrosshairLiveStatus" Text="Im Spielprofil deaktiviert" Foreground="#60CDFF" TextWrapping="Wrap" Margin="0,6,0,0"/></StackPanel>
+           <Canvas x:Name="CrosshairPreviewCanvas" Height="285" Margin="0,18,0,14" ClipToBounds="True" IsHitTestVisible="False"/>
+           <TextBlock x:Name="CrosshairMonitorInfo" Foreground="#CFD9E8" TextWrapping="Wrap" HorizontalAlignment="Center"/>
+           <TextBlock x:Name="CrosshairPositionInfo" Foreground="#A4B4C9" TextWrapping="Wrap" HorizontalAlignment="Center" Margin="0,6,0,0"/>
+           <Border Background="#0C121A" CornerRadius="10" Height="150" Margin="0,24,0,10"><Image x:Name="CrosshairDetail" Stretch="Fill" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/></Border>
+           <TextBlock x:Name="CrosshairDetailLabel" Foreground="#A4B4C9" HorizontalAlignment="Center"/>
+          </StackPanel>
+         </Border>
+         <TextBlock Text="Die Mitte wird aus der aktuellen Auflösung des Spielbildschirms ermittelt. X und Y verschieben das Crosshair von dort aus. Änderungen werden automatisch gespeichert." TextWrapping="Wrap" Foreground="#A4B4C9" Margin="4,16,4,0"/>
+        </StackPanel>
+       </Grid>
+      </Grid>
+     </ScrollViewer>
+    </TabItem>
+   </TabControl>
+  <DockPanel Grid.Row="2" Margin="0,10,0,0">
+   <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+    <TextBlock x:Name="AutoUpdateStatus" Foreground="#92A4BD" VerticalAlignment="Center" Margin="0,0,8,0"/>
+    <Button x:Name="OpenAutoUpdate" Content="Updates" CommandParameter="Update"/>
+   </StackPanel>
+   <TextBlock x:Name="Status" Text="Bereit" Foreground="#92A4BD" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+  </DockPanel>
+ </Grid>
+</Window>

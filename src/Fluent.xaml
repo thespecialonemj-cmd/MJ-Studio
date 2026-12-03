@@ -1,0 +1,348 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+ <Geometry x:Key="ButtonIcon.Settings">M6,1 L10,1 L10.5,3 L12,4 L14,3.5 L16,7 L14.5,8.5 L14.5,10 L16,11.5 L14,15 L12,14.5 L10.5,15.5 L10,17 L6,17 L5.5,15.5 L4,14.5 L2,15 L0,11.5 L1.5,10 L1.5,8.5 L0,7 L2,3.5 L4,4 L5.5,3 Z M10.5,9 A2.5,2.5 0 1 1 5.5,9 A2.5,2.5 0 1 1 10.5,9 Z</Geometry>
+ <Style x:Key="CompactIconButton" TargetType="Button">
+  <Setter Property="Width" Value="28"/><Setter Property="Height" Value="28"/><Setter Property="Margin" Value="1,0,0,0"/><Setter Property="Background" Value="Transparent"/><Setter Property="BorderBrush" Value="Transparent"/><Setter Property="Cursor" Value="Hand"/>
+  <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+   <Border x:Name="IconButtonSurface" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="6"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+   <ControlTemplate.Triggers>
+    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="IconButtonSurface" Property="Background" Value="#252E3A"/></Trigger>
+    <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="IconButtonSurface" Property="BorderBrush" Value="#60CDFF"/></Trigger>
+    <Trigger Property="IsPressed" Value="True"><Setter TargetName="IconButtonSurface" Property="Background" Value="#344559"/></Trigger>
+   </ControlTemplate.Triggers>
+  </ControlTemplate></Setter.Value></Setter>
+ </Style>
+ <Geometry x:Key="ButtonIcon.Action">M3,8 L13,8 M9,4 L13,8 L9,12</Geometry>
+ <Geometry x:Key="ButtonIcon.Add">M8,2 L8,14 M2,8 L14,8</Geometry>
+ <Geometry x:Key="ButtonIcon.Delete">M2,4 L14,4 M6,4 L6,2 L10,2 L10,4 M4,4 L5,14 L11,14 L12,4 M7,6 L7,12 M9,6 L9,12</Geometry>
+ <Geometry x:Key="ButtonIcon.Edit">M3,11 L2,14 L5,13 L14,4 L11,1 Z M9,3 L12,6</Geometry>
+ <Geometry x:Key="ButtonIcon.Calibrate">M8,3 A5,5 0 1 1 7.99,3 M8,0 L8,5 M8,11 L8,16 M0,8 L5,8 M11,8 L16,8</Geometry>
+ <Geometry x:Key="ButtonIcon.Mapping">M1,4 L14,4 M11,1 L14,4 L11,7 M15,12 L2,12 M5,9 L2,12 L5,15</Geometry>
+ <Geometry x:Key="ButtonIcon.Back">M14,8 L2,8 M7,3 L2,8 L7,13</Geometry>
+ <Geometry x:Key="ButtonIcon.Save">M2,2 L12,2 L14,4 L14,14 L2,14 Z M5,2 L5,6 L11,6 L11,2 M5,14 L5,9 L11,9 L11,14</Geometry>
+ <Geometry x:Key="ButtonIcon.Cancel">M3,3 L13,13 M13,3 L3,13</Geometry>
+ <Geometry x:Key="ButtonIcon.Copy">M6,6 L14,6 L14,14 L6,14 Z M10,6 L10,2 L2,2 L2,10 L6,10</Geometry>
+ <Geometry x:Key="ButtonIcon.Paste">M5,3 L2,3 L2,14 L14,14 L14,3 L11,3 M5,2 L11,2 L11,5 L5,5 Z M5,8 L11,8 M5,11 L10,11</Geometry>
+ <Geometry x:Key="ButtonIcon.Image">M1,2 L15,2 L15,14 L1,14 Z M1,12 L5,8 L8,11 L11,7 L15,11 M5,5 A1,1 0 1 1 4.99,5</Geometry>
+ <Geometry x:Key="ButtonIcon.Upload">M8,11 L8,1 M4,5 L8,1 L12,5 M2,10 L2,14 L14,14 L14,10</Geometry>
+ <Geometry x:Key="ButtonIcon.Browse">M1,4 L1,13 L15,13 L15,5 L7,5 L5,2 L1,2 Z</Geometry>
+ <Geometry x:Key="ButtonIcon.Update">M13,5 A6,6 0 1 0 14,10 M9,5 L14,5 L14,0 M8,5 L8,11 M5,8 L8,11 L11,8</Geometry>
+ <Geometry x:Key="ButtonIcon.Capture">M4,1 L1,1 L1,5 M12,1 L15,1 L15,5 M1,11 L1,15 L5,15 M15,11 L15,15 L11,15 M8,5 A3,3 0 1 1 7.99,5</Geometry>
+ <Geometry x:Key="ButtonIcon.MoveLeft">M14,8 L2,8 M7,3 L2,8 L7,13</Geometry>
+ <Geometry x:Key="ButtonIcon.MoveRight">M2,8 L14,8 M9,3 L14,8 L9,13</Geometry>
+ <Geometry x:Key="ButtonIcon.MoveUp">M8,14 L8,2 M3,7 L8,2 L13,7</Geometry>
+ <Geometry x:Key="ButtonIcon.MoveDown">M8,2 L8,14 M3,9 L8,14 L13,9</Geometry>
+ <ControlTemplate x:Key="ProfileMenuTemplate" TargetType="ContextMenu">
+   <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="7" Padding="4">
+    <ItemsPresenter/>
+   </Border>
+  </ControlTemplate>
+ <Style x:Key="ProfileMenuItem" TargetType="MenuItem">
+    <Setter Property="Foreground" Value="#E7EDF7"/>
+    <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="MenuItem">
+     <Border x:Name="Surface" Padding="10,8" CornerRadius="4" Background="Transparent">
+      <StackPanel Orientation="Horizontal">
+       <ContentPresenter ContentSource="Icon" Width="16" Margin="0,0,8,0" VerticalAlignment="Center"/>
+       <ContentPresenter ContentSource="Header" RecognizesAccessKey="True" VerticalAlignment="Center"/>
+      </StackPanel>
+     </Border>
+     <ControlTemplate.Triggers>
+      <Trigger Property="IsHighlighted" Value="True"><Setter TargetName="Surface" Property="Background" Value="#2A3C53"/></Trigger>
+      <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Surface" Property="Background" Value="#2A3C53"/></Trigger>
+     </ControlTemplate.Triggers>
+    </ControlTemplate></Setter.Value></Setter>
+   </Style>
+ <ContextMenu x:Key="GameProfileMenu" Background="#171D26" Foreground="#E7EDF7" BorderBrush="#40536D" KeyboardNavigation.DirectionalNavigation="Cycle" Template="{StaticResource ProfileMenuTemplate}">
+  <MenuItem Tag="Edit" Header="Spiel bearbeiten" Style="{StaticResource ProfileMenuItem}">
+   <MenuItem.Icon><Path Data="{StaticResource ButtonIcon.Edit}" Width="15" Height="15" Stretch="Uniform" Stroke="#E7EDF7" StrokeThickness="1.4"/></MenuItem.Icon>
+  </MenuItem>
+  <MenuItem Tag="Calibrate" Header="Kalibrierung" Style="{StaticResource ProfileMenuItem}">
+   <MenuItem.Icon><Path Data="{StaticResource ButtonIcon.Calibrate}" Width="15" Height="15" Stretch="Uniform" Stroke="#E7EDF7" StrokeThickness="1.4"/></MenuItem.Icon>
+  </MenuItem>
+  <MenuItem Tag="Delete" Header="Spiel löschen" Style="{StaticResource ProfileMenuItem}">
+   <MenuItem.Icon><Path Data="{StaticResource ButtonIcon.Delete}" Width="15" Height="15" Stretch="Uniform" Stroke="#E7EDF7" StrokeThickness="1.4"/></MenuItem.Icon>
+  </MenuItem>
+ </ContextMenu>
+ <ContextMenu x:Key="WeaponTileMenu" Background="#171D26" Foreground="#E7EDF7" BorderBrush="#40536D" KeyboardNavigation.DirectionalNavigation="Cycle" Template="{StaticResource ProfileMenuTemplate}">
+  <MenuItem Style="{StaticResource ProfileMenuItem}" Tag="Edit" Header="Profil bearbeiten">
+   <MenuItem.Icon><Path Data="{StaticResource ButtonIcon.Edit}" Width="15" Height="15" Stretch="Uniform" Stroke="#E7EDF7" StrokeThickness="1.4"/></MenuItem.Icon>
+  </MenuItem>
+  <MenuItem Style="{StaticResource ProfileMenuItem}" Tag="Delete" Header="Waffe löschen">
+   <MenuItem.Icon><Path Data="{StaticResource ButtonIcon.Delete}" Width="15" Height="15" Stretch="Uniform" Stroke="#E7EDF7" StrokeThickness="1.4"/></MenuItem.Icon>
+  </MenuItem>
+ </ContextMenu>
+ <SolidColorBrush x:Key="SurfaceBrush" Color="#171D26"/>
+ <SolidColorBrush x:Key="ControlBrush" Color="#252E3A"/>
+ <SolidColorBrush x:Key="AccentBrush" Color="#60CDFF"/>
+ <Style TargetType="TextBlock"><Setter Property="Foreground" Value="#E7EDF7"/><Setter Property="TextWrapping" Value="Wrap"/></Style>
+ <Style x:Key="ScopeCurveButton" TargetType="RadioButton">
+  <Setter Property="Foreground" Value="#F3F6FB"/>
+  <Setter Property="Margin" Value="0,4,6,4"/>
+  <Setter Property="Padding" Value="12,7"/>
+  <Setter Property="Cursor" Value="Hand"/>
+  <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="RadioButton">
+   <Border x:Name="ScopeSurface" Background="#252E3A" BorderBrush="#3B4758" BorderThickness="1" CornerRadius="6" Padding="{TemplateBinding Padding}">
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+     <Path x:Name="ScopeMark" Data="M1,5 L4,8 L10,1" Width="12" Height="11" Stretch="Uniform" Stroke="{TemplateBinding Foreground}" StrokeThickness="1.6" Margin="0,0,7,0" VerticalAlignment="Center" Visibility="Hidden"/>
+     <ContentPresenter VerticalAlignment="Center" RecognizesAccessKey="True"/>
+    </StackPanel>
+   </Border>
+   <ControlTemplate.Triggers>
+    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="ScopeSurface" Property="BorderBrush" Value="#6B7C92"/></Trigger>
+    <Trigger Property="IsChecked" Value="True">
+     <Setter TargetName="ScopeSurface" Property="Background" Value="#60CDFF"/>
+     <Setter TargetName="ScopeSurface" Property="BorderBrush" Value="#60CDFF"/>
+     <Setter Property="Foreground" Value="#07141D"/>
+     <Setter TargetName="ScopeMark" Property="Visibility" Value="Visible"/>
+    </Trigger>
+    <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="ScopeSurface" Property="BorderBrush" Value="White"/></Trigger>
+   </ControlTemplate.Triggers>
+  </ControlTemplate></Setter.Value></Setter>
+ </Style>
+ <Style TargetType="Button">
+  <Setter Property="Background" Value="#252E3A"/><Setter Property="Foreground" Value="#F3F6FB"/><Setter Property="BorderBrush" Value="#3B4758"/><Setter Property="BorderThickness" Value="1"/><Setter Property="Padding" Value="14,9"/><Setter Property="Margin" Value="0,4,8,4"/><Setter Property="Cursor" Value="Hand"/><Setter Property="HorizontalContentAlignment" Value="Center"/><Setter Property="VerticalContentAlignment" Value="Center"/>
+  <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+   <Border x:Name="Surface" CornerRadius="6" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" Padding="{TemplateBinding Padding}"><StackPanel Orientation="Horizontal" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="{TemplateBinding VerticalContentAlignment}"><Path x:Name="ActionIcon" Data="{StaticResource ButtonIcon.Action}" Width="16" Height="16" Margin="0,0,8,0" Stretch="Uniform" Stroke="{TemplateBinding Foreground}" StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" VerticalAlignment="Center" IsHitTestVisible="False" Focusable="False"/><ContentPresenter VerticalAlignment="Center" RecognizesAccessKey="True"/></StackPanel></Border>
+   <ControlTemplate.Triggers> <Trigger Property="CommandParameter" Value="MoveUp"><Setter TargetName="ActionIcon" Property="Data" Value="{StaticResource ButtonIcon.MoveUp}"/></Trigger>
+ <Trigger Property="CommandParameter" Value="MoveDown"><Setter TargetName="ActionIcon" Property="Data" Value="{StaticResource ButtonIcon.MoveDown}"/></Trigger>
+    <Trigger Property="CommandParameter" Value="Action"><Setter TargetName="ActionIcon" Property="Data" Value="{StaticResource ButtonIcon.Action}"/></Trigger>
+    <Trigger Property="CommandParameter" Value="Add"><Setter TargetName="ActionIcon" Property="Data" Value="{StaticResource ButtonIcon.Add}"/></Trigger>
+    <Trigger Property="CommandParameter" Value="Delete"><Setter TargetName="ActionIcon" Property="Data" Value="{StaticResource ButtonIcon.Delete}"/></Trigger>
+    <Trigger Property="CommandParameter" Value="Edit"><Setter TargetName="ActionIcon" Property="Data" Value="{StaticResource ButtonIcon.Edit}"/></Trigger>
+    <Trigger Property="CommandParameter" Value="Calibrate"><Setter TargetName="ActionIcon" Property="Data" Value="{StaticResource ButtonIcon.Calibrate}"/></Trigger>
+    <Trigger Property="CommandParameter" Value="Mapping"><Setter TargetName="ActionIcon" Property="Data" Value="{StaticResource ButtonIcon.Mapping}"/></Trigger>
+    <Trigger Property="CommandParameter" Value="Back"><Setter TargetName="ActionIcon" Property="Data" Value="{StaticResource ButtonIcon.Back}"/></Trigger>
+    <Trigger Property="CommandParameter" Value="Save"><Setter TargetName="ActionIcon" Property="Data" Value="{StaticResource ButtonIcon.Save}"/></Trigger>
+    <Trigger Property="CommandParameter" Value="Cancel"><Setter TargetName="ActionIcon" Property="Data" Value="{StaticResource ButtonIcon.Cancel}"/></Trigger>
+    <Trigger Property="CommandParameter" Value="Copy"><Setter TargetName="ActionIcon" Property="Data" Value="{StaticResource ButtonIcon.Copy}"/></Trigger>
+    <Trigger Property="CommandParameter" Value="Paste"><Setter TargetName="ActionIcon" Property="Data" Value="{StaticResource ButtonIcon.Paste}"/></Trigger>
+    <Trigger Property="CommandParameter" Value="Image"><Setter TargetName="ActionIcon" Property="Data" Value="{StaticResource ButtonIcon.Image}"/></Trigger>
+    <Trigger Property="CommandParameter" Value="Upload"><Setter TargetName="ActionIcon" Property="Data" Value="{StaticResource ButtonIcon.Upload}"/></Trigger>
+    <Trigger Property="CommandParameter" Value="Browse"><Setter TargetName="ActionIcon" Property="Data" Value="{StaticResource ButtonIcon.Browse}"/></Trigger>
+    <Trigger Property="CommandParameter" Value="Update"><Setter TargetName="ActionIcon" Property="Data" Value="{StaticResource ButtonIcon.Update}"/></Trigger>
+    <Trigger Property="CommandParameter" Value="Capture"><Setter TargetName="ActionIcon" Property="Data" Value="{StaticResource ButtonIcon.Capture}"/></Trigger>
+    <Trigger Property="CommandParameter" Value="MoveLeft"><Setter TargetName="ActionIcon" Property="Data" Value="{StaticResource ButtonIcon.MoveLeft}"/></Trigger>
+    <Trigger Property="CommandParameter" Value="MoveRight"><Setter TargetName="ActionIcon" Property="Data" Value="{StaticResource ButtonIcon.MoveRight}"/></Trigger>
+<Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Surface" Property="Background" Value="#303C4C"/><Setter TargetName="Surface" Property="BorderBrush" Value="#6B7C92"/></Trigger><Trigger Property="IsPressed" Value="True"><Setter TargetName="Surface" Property="Background" Value="#1F2733"/></Trigger><Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Surface" Property="BorderBrush" Value="#60CDFF"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter TargetName="Surface" Property="Opacity" Value="0.4"/></Trigger></ControlTemplate.Triggers>
+  </ControlTemplate></Setter.Value></Setter>
+ </Style>
+ <Style x:Key="AccentButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Setter Property="Background" Value="#60CDFF"/><Setter Property="Foreground" Value="#07141D"/><Setter Property="BorderBrush" Value="#60CDFF"/><Setter Property="FontWeight" Value="SemiBold"/><Style.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="#FFFFFF"/></Trigger></Style.Triggers></Style>
+ <Style TargetType="TextBox">
+  <Setter Property="Background" Value="#222A36"/><Setter Property="Foreground" Value="#F3F6FB"/><Setter Property="CaretBrush" Value="#60CDFF"/><Setter Property="BorderBrush" Value="#425066"/><Setter Property="BorderThickness" Value="1"/><Setter Property="Padding" Value="10,8"/><Setter Property="Margin" Value="0,5,0,10"/><Setter Property="SelectionBrush" Value="#28698A"/>
+  <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="TextBox"><Border x:Name="InputBorder" CornerRadius="6" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"><ScrollViewer x:Name="PART_ContentHost"/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="InputBorder" Property="BorderBrush" Value="#6B7C92"/></Trigger><Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter TargetName="InputBorder" Property="BorderBrush" Value="#60CDFF"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter TargetName="InputBorder" Property="Opacity" Value="0.4"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
+ </Style>
+ <ControlTemplate x:Key="SquareToggleTemplate" TargetType="ToggleButton"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="18"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><Border x:Name="Box" Width="18" Height="18" CornerRadius="4" Background="#222A36" BorderBrush="#6B7C92" BorderThickness="1" VerticalAlignment="Center"><Path x:Name="Mark" Data="M3,8 L7,12 L14,4" Stroke="#08141D" StrokeThickness="2" StrokeLineJoin="Round" Visibility="Collapsed"/></Border><ContentPresenter Grid.Column="1" Margin="9,0,0,0" VerticalAlignment="Center" RecognizesAccessKey="True"/></Grid><ControlTemplate.Triggers><Trigger Property="IsChecked" Value="True"><Setter TargetName="Box" Property="Background" Value="#60CDFF"/><Setter TargetName="Box" Property="BorderBrush" Value="#60CDFF"/><Setter TargetName="Mark" Property="Visibility" Value="Visible"/></Trigger><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Box" Property="BorderBrush" Value="#B3E8FF"/></Trigger><Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Box" Property="BorderBrush" Value="White"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.4"/></Trigger></ControlTemplate.Triggers></ControlTemplate>
+ <Style TargetType="CheckBox">
+  <Setter Property="Foreground" Value="#E7EDF7"/><Setter Property="VerticalContentAlignment" Value="Center"/><Setter Property="Cursor" Value="Hand"/>
+  <Setter Property="Template" Value="{StaticResource SquareToggleTemplate}"/>
+ </Style>
+ <Style TargetType="ComboBoxItem"><Setter Property="Foreground" Value="#E7EDF7"/><Setter Property="Padding" Value="10,8"/><Setter Property="HorizontalContentAlignment" Value="Stretch"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ComboBoxItem"><Border x:Name="Item" CornerRadius="5" Padding="{TemplateBinding Padding}" Background="Transparent"><ContentPresenter/></Border><ControlTemplate.Triggers><Trigger Property="IsHighlighted" Value="True"><Setter TargetName="Item" Property="Background" Value="#303C4C"/></Trigger><Trigger Property="IsSelected" Value="True"><Setter TargetName="Item" Property="Background" Value="#21435A"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>
+ <Style TargetType="ComboBox">
+  <Setter Property="Foreground" Value="#F3F6FB"/><Setter Property="Background" Value="#222A36"/><Setter Property="BorderBrush" Value="#425066"/><Setter Property="BorderThickness" Value="1"/><Setter Property="Padding" Value="10,8"/><Setter Property="MinHeight" Value="36"/><Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled"/>
+  <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ComboBox"><Grid>
+   <ToggleButton x:Name="DropButton" Focusable="False" IsChecked="{Binding IsDropDownOpen, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}" ClickMode="Press"><ToggleButton.Template><ControlTemplate TargetType="ToggleButton"><Border x:Name="DropSurface" CornerRadius="6" Background="{Binding Background, RelativeSource={RelativeSource AncestorType=ComboBox}}" BorderBrush="#425066" BorderThickness="1"><Path Data="M0,0 L4,4 L8,0" Stroke="#A4B4C9" StrokeThickness="1.5" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,13,0"/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="DropSurface" Property="BorderBrush" Value="#6B7C92"/></Trigger><Trigger Property="IsChecked" Value="True"><Setter TargetName="DropSurface" Property="BorderBrush" Value="#60CDFF"/></Trigger></ControlTemplate.Triggers></ControlTemplate></ToggleButton.Template></ToggleButton>
+   <ContentPresenter x:Name="Selection" Margin="10,6,32,6" VerticalAlignment="Center" HorizontalAlignment="Left" IsHitTestVisible="False" Content="{TemplateBinding SelectionBoxItem}" ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}" ContentTemplateSelector="{TemplateBinding ItemTemplateSelector}"/>
+   <TextBox x:Name="PART_EditableTextBox" Visibility="Hidden" Background="Transparent" BorderThickness="0" Padding="0" Margin="10,6,32,6" VerticalContentAlignment="Center" IsReadOnly="{TemplateBinding IsReadOnly}" Foreground="{TemplateBinding Foreground}"/>
+   <Popup x:Name="PART_Popup" IsOpen="{TemplateBinding IsDropDownOpen}" Placement="Bottom" AllowsTransparency="True" Focusable="False" PopupAnimation="Fade"><Border Background="#202731" BorderBrush="#425066" BorderThickness="1" CornerRadius="8" Padding="4" Margin="0,4,0,0" MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}"><ScrollViewer MaxHeight="{TemplateBinding MaxDropDownHeight}" CanContentScroll="True"><ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained"/></ScrollViewer></Border></Popup>
+   </Grid><ControlTemplate.Triggers><Trigger Property="IsEditable" Value="True"><Setter TargetName="Selection" Property="Visibility" Value="Hidden"/><Setter TargetName="PART_EditableTextBox" Property="Visibility" Value="Visible"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.4"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
+ </Style>
+ <Style TargetType="ListBox"><Setter Property="Background" Value="Transparent"/><Setter Property="Foreground" Value="#E7EDF7"/><Setter Property="BorderThickness" Value="0"/></Style>
+ <Style TargetType="ListBoxItem"><Setter Property="Foreground" Value="#E7EDF7"/><Setter Property="Padding" Value="8"/><Setter Property="Margin" Value="0,2"/><Setter Property="HorizontalContentAlignment" Value="Stretch"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem"><Border x:Name="ListSurface" Background="Transparent" BorderBrush="Transparent" BorderThickness="1" CornerRadius="7" Padding="{TemplateBinding Padding}"><ContentPresenter/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="ListSurface" Property="Background" Value="#252E3A"/></Trigger><Trigger Property="IsSelected" Value="True"><Setter TargetName="ListSurface" Property="Background" Value="#1E3546"/><Setter TargetName="ListSurface" Property="BorderBrush" Value="#448CAF"/></Trigger><Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="ListSurface" Property="BorderBrush" Value="#60CDFF"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>
+ <Style TargetType="TabItem"><Setter Property="Foreground" Value="#A4B4C9"/><Setter Property="Padding" Value="12,13"/><Setter Property="Margin" Value="0,3,0,3"/><Setter Property="Cursor" Value="Hand"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="TabItem"><Border x:Name="NavSurface" Background="Transparent" CornerRadius="7" Padding="{TemplateBinding Padding}"><StackPanel><TextBlock x:Name="NavGlyph" Text="{TemplateBinding Tag}" FontFamily="Segoe MDL2 Assets" FontSize="19" HorizontalAlignment="Center" Margin="0,0,0,8"/><Path x:Name="NavCrosshair" Data="{StaticResource ButtonIcon.Calibrate}" Width="19" Height="19" Stretch="Uniform" Stroke="{TemplateBinding Foreground}" StrokeThickness="1.4" HorizontalAlignment="Center" Margin="0,0,0,8" Visibility="Collapsed"/><ContentPresenter ContentSource="Header" HorizontalAlignment="Center" RecognizesAccessKey="True"/></StackPanel></Border><ControlTemplate.Triggers><Trigger Property="Tag" Value="Crosshair"><Setter TargetName="NavGlyph" Property="Visibility" Value="Collapsed"/><Setter TargetName="NavCrosshair" Property="Visibility" Value="Visible"/></Trigger><Trigger Property="IsSelected" Value="True"><Setter Property="Foreground" Value="#60CDFF"/><Setter TargetName="NavSurface" Property="Background" Value="#213342"/></Trigger><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="NavSurface" Property="BorderBrush" Value="#425066"/><Setter TargetName="NavSurface" Property="BorderThickness" Value="1"/></Trigger><Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="NavSurface" Property="BorderBrush" Value="#60CDFF"/><Setter TargetName="NavSurface" Property="BorderThickness" Value="1"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>
+ <Style TargetType="TabControl"><Setter Property="Background" Value="Transparent"/><Setter Property="BorderThickness" Value="0"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="TabControl"><Grid KeyboardNavigation.TabNavigation="Local"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions><TabPanel IsItemsHost="True"/><Border Grid.Row="1" Background="{TemplateBinding Background}"><ContentPresenter x:Name="PART_SelectedContentHost" ContentSource="SelectedContent"/></Border></Grid></ControlTemplate></Setter.Value></Setter></Style>
+ <Style x:Key="NavigationTabs" TargetType="TabControl"><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="TabControl"><Grid KeyboardNavigation.TabNavigation="Local"><Grid.ColumnDefinitions><ColumnDefinition Width="84"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><Border Background="#171D26" CornerRadius="10" Padding="6,8"><StackPanel IsItemsHost="True"/></Border><Border Grid.Column="1" Margin="12,0,0,0" Background="{TemplateBinding Background}"><ContentPresenter x:Name="PART_SelectedContentHost" ContentSource="SelectedContent"/></Border></Grid></ControlTemplate></Setter.Value></Setter></Style>
+ <Style TargetType="ToolTip"><Setter Property="Background" Value="#252E3A"/><Setter Property="Foreground" Value="#E7EDF7"/><Setter Property="BorderBrush" Value="#425066"/><Setter Property="Padding" Value="10,6"/></Style>
+ <Style TargetType="DataGrid"><Setter Property="Foreground" Value="#E7EDF7"/><Setter Property="Background" Value="Transparent"/><Setter Property="BorderThickness" Value="0"/><Setter Property="RowBackground" Value="#222A36"/><Setter Property="AlternatingRowBackground" Value="#222A36"/></Style>
+ <Style x:Key="ScrollPageButton" TargetType="RepeatButton"><Setter Property="Focusable" Value="False"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="RepeatButton"><Border Background="Transparent"/></ControlTemplate></Setter.Value></Setter></Style>
+ <Style TargetType="ScrollBar"><Setter Property="Background" Value="Transparent"/><Setter Property="Width" Value="10"/><Setter Property="MinWidth" Value="10"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ScrollBar"><Border Background="#171D26" CornerRadius="5"><Track x:Name="PART_Track" Orientation="{TemplateBinding Orientation}" Minimum="{TemplateBinding Minimum}" Maximum="{TemplateBinding Maximum}" Value="{TemplateBinding Value}" ViewportSize="{TemplateBinding ViewportSize}" IsDirectionReversed="True"><Track.DecreaseRepeatButton><RepeatButton Command="{x:Static ScrollBar.PageUpCommand}" Style="{StaticResource ScrollPageButton}"/></Track.DecreaseRepeatButton><Track.Thumb><Thumb><Thumb.Template><ControlTemplate TargetType="Thumb"><Border Background="#59677A" CornerRadius="4" Margin="2" MinWidth="6" MinHeight="6"/></ControlTemplate></Thumb.Template></Thumb></Track.Thumb><Track.IncreaseRepeatButton><RepeatButton Command="{x:Static ScrollBar.PageDownCommand}" Style="{StaticResource ScrollPageButton}"/></Track.IncreaseRepeatButton></Track></Border><ControlTemplate.Triggers><Trigger Property="Orientation" Value="Horizontal"><Setter TargetName="PART_Track" Property="IsDirectionReversed" Value="False"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter><Style.Triggers><Trigger Property="Orientation" Value="Horizontal"><Setter Property="Width" Value="Auto"/><Setter Property="MinWidth" Value="0"/><Setter Property="Height" Value="10"/></Trigger></Style.Triggers></Style>
+ <Style x:Key="AttachmentItem" TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}"><Setter Property="Padding" Value="2"/><Setter Property="Margin" Value="0,2"/></Style>
+ <Style x:Key="CompactExpander" TargetType="Expander">
+  <Setter Property="Foreground" Value="#A4B4C9"/>
+  <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Expander">
+   <StackPanel>
+    <ToggleButton IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}}" HorizontalAlignment="Left"
+                  Content="{TemplateBinding Header}" Foreground="{TemplateBinding Foreground}">
+     <ToggleButton.Template><ControlTemplate TargetType="ToggleButton">
+      <Border x:Name="HeaderBorder" CornerRadius="5" Padding="4,3" Background="Transparent" BorderBrush="Transparent" BorderThickness="1">
+       <StackPanel Orientation="Horizontal">
+        <TextBlock x:Name="Chevron" Text="›" Foreground="#60CDFF" Margin="0,0,7,0" VerticalAlignment="Center"/>
+        <ContentPresenter VerticalAlignment="Center" RecognizesAccessKey="True"/>
+       </StackPanel>
+      </Border>
+      <ControlTemplate.Triggers>
+       <Trigger Property="IsChecked" Value="True"><Setter TargetName="Chevron" Property="Text" Value="⌄"/></Trigger>
+       <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="HeaderBorder" Property="Background" Value="#243144"/></Trigger>
+       <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="HeaderBorder" Property="BorderBrush" Value="#60CDFF"/></Trigger>
+      </ControlTemplate.Triggers>
+     </ControlTemplate></ToggleButton.Template>
+    </ToggleButton>
+    <ContentPresenter x:Name="ExpandedContent" Visibility="Collapsed"/>
+   </StackPanel>
+   <ControlTemplate.Triggers><Trigger Property="IsExpanded" Value="True"><Setter TargetName="ExpandedContent" Property="Visibility" Value="Visible"/></Trigger></ControlTemplate.Triggers>
+  </ControlTemplate></Setter.Value></Setter>
+ </Style>
+ <Style x:Key="CompactSectionHeading" TargetType="Border">
+  <Setter Property="Background" Value="#243144"/><Setter Property="Padding" Value="12,7"/>
+ </Style>
+ <Style x:Key="SectionInfoToggle" TargetType="ToggleButton">
+  <Setter Property="Width" Value="26"/><Setter Property="Height" Value="26"/>
+  <Setter Property="Margin" Value="6,0,0,0"/><Setter Property="VerticalAlignment" Value="Center"/>
+  <Setter Property="Cursor" Value="Hand"/>
+  <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ToggleButton">
+   <Border x:Name="InfoSurface" Background="Transparent" BorderBrush="Transparent" BorderThickness="1" CornerRadius="5">
+    <Path Data="M15,8 A7,7 0 1 1 1,8 A7,7 0 1 1 15,8 M8,8 L8,11.5 M8,4.7 L8,5.2"
+          Width="16" Height="16" Stretch="Uniform" Stroke="#60CDFF" StrokeThickness="1.4"
+          StrokeStartLineCap="Round" StrokeEndLineCap="Round" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+   </Border>
+   <ControlTemplate.Triggers>
+    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="InfoSurface" Property="Background" Value="#304158"/></Trigger>
+    <Trigger Property="IsChecked" Value="True"><Setter TargetName="InfoSurface" Property="Background" Value="#213342"/><Setter TargetName="InfoSurface" Property="BorderBrush" Value="#60CDFF"/></Trigger>
+    <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="InfoSurface" Property="BorderBrush" Value="#B3E8FF"/></Trigger>
+   </ControlTemplate.Triggers>
+  </ControlTemplate></Setter.Value></Setter>
+ </Style>
+ <Style x:Key="SectionInfoPanel" TargetType="Border">
+  <Setter Property="Visibility" Value="Collapsed"/><Setter Property="Background" Value="#18212D"/>
+  <Setter Property="BorderBrush" Value="#60CDFF"/><Setter Property="BorderThickness" Value="2,0,0,0"/>
+  <Setter Property="Padding" Value="12,8"/><Setter Property="Margin" Value="12,8,12,4"/>
+  <Style.Triggers>
+   <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+  </Style.Triggers>
+ </Style>
+ <DataTemplate x:Key="MappingInfoDetails">
+  <StackPanel>
+   <TextBlock Text="Lege mit „Zuordnung hinzufügen“ eine Zeile an. Unter „Bearbeiten“ kannst du Eingabe und Ausgabe auswählen oder per Tastendruck bzw. Mausklick aufnehmen. Über „Status“ lässt sich jede Zuordnung ein- oder ausschalten. Mit „Auswahl entfernen“ löschst du die markierte Zeile." TextWrapping="Wrap" Foreground="#A4B4C9"/>
+   <TextBlock Text="„Sofort“ gibt die zugeordnete Eingabe direkt aus. „Nach … ms“ verwendet die gemeinsame Haltezeit dieses Bereichs. Lässt du früher los, wird die Originaltaste beim Loslassen für 50 ms ausgegeben. Nach Ablauf der Haltezeit wird die zugeordnete Taste einmal für 50 ms gedrückt." TextWrapping="Wrap" Foreground="#A4B4C9" Margin="0,6,0,0"/>
+   <TextBlock Text="Sonderzeichen wie / sind als Text verfügbar. Für Spielaktionen kannst du eine physische Taste wie Divide (Nummernblock /) wählen. F8 ist für die Kalibrierung reserviert." TextWrapping="Wrap" Foreground="#A4B4C9" Margin="0,6,0,0"/>
+  </StackPanel>
+ </DataTemplate>
+ <Style x:Key="CompactKeycap" TargetType="Border">
+  <Setter Property="Background" Value="#243144"/><Setter Property="BorderBrush" Value="#42556D"/>
+  <Setter Property="BorderThickness" Value="1,1,1,2"/><Setter Property="CornerRadius" Value="5"/>
+  <Setter Property="Padding" Value="8,3"/><Setter Property="HorizontalAlignment" Value="Left"/><Setter Property="VerticalAlignment" Value="Center"/>
+ </Style>
+ <Style x:Key="CompactStanceKeys" TargetType="ItemsControl">
+  <Setter Property="Margin" Value="0,3,8,0"/>
+  <Setter Property="ItemsPanel"><Setter.Value><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></Setter.Value></Setter>
+  <Setter Property="ItemTemplate"><Setter.Value><DataTemplate>
+   <Border Style="{StaticResource CompactKeycap}" Margin="0,0,6,3"><TextBlock Text="{Binding}" FontWeight="SemiBold"/></Border>
+  </DataTemplate></Setter.Value></Setter>
+ </Style>
+ <Style x:Key="CompactMappingGrid" TargetType="DataGrid">
+  <Setter Property="AutoGenerateColumns" Value="False"/><Setter Property="CanUserAddRows" Value="False"/>
+  <Setter Property="CanUserDeleteRows" Value="False"/><Setter Property="CanUserSortColumns" Value="False"/>
+  <Setter Property="CanUserReorderColumns" Value="False"/><Setter Property="CanUserResizeRows" Value="False"/>
+  <Setter Property="CanUserResizeColumns" Value="False"/><Setter Property="IsReadOnly" Value="True"/>
+  <Setter Property="SelectionMode" Value="Single"/><Setter Property="SelectionUnit" Value="FullRow"/>
+  <Setter Property="HeadersVisibility" Value="Column"/><Setter Property="MinRowHeight" Value="39"/>
+  <Setter Property="MaxHeight" Value="360"/><Setter Property="Background" Value="#1B2432"/>
+  <Setter Property="Foreground" Value="#E7EDF7"/><Setter Property="BorderThickness" Value="0"/>
+  <Setter Property="RowBackground" Value="#1B2432"/><Setter Property="AlternatingRowBackground" Value="#202B3A"/>
+  <Setter Property="GridLinesVisibility" Value="Horizontal"/><Setter Property="HorizontalGridLinesBrush" Value="#304158"/>
+  <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled"/>
+  <Setter Property="ColumnHeaderStyle"><Setter.Value><Style TargetType="DataGridColumnHeader">
+   <Setter Property="Background" Value="#202B3A"/><Setter Property="Foreground" Value="#A4B4C9"/>
+   <Setter Property="Padding" Value="10,6"/><Setter Property="BorderThickness" Value="0,0,0,1"/><Setter Property="BorderBrush" Value="#304158"/>
+  </Style></Setter.Value></Setter>
+  <Setter Property="RowStyle"><Setter.Value><Style TargetType="DataGridRow">
+   <Style.Triggers><Trigger Property="IsSelected" Value="True"><Setter Property="Background" Value="#25374A"/></Trigger></Style.Triggers>
+  </Style></Setter.Value></Setter>
+  <Setter Property="CellStyle"><Setter.Value><Style TargetType="DataGridCell">
+   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="DataGridCell">
+    <Border Padding="10,3" Background="Transparent"><ContentPresenter VerticalAlignment="Center"/></Border>
+   </ControlTemplate></Setter.Value></Setter>
+  </Style></Setter.Value></Setter>
+ </Style>
+ <Style x:Key="CompactMappingEditor" TargetType="FrameworkElement">
+  <Setter Property="Visibility" Value="Collapsed"/>
+  <Style.Triggers><DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=DataGridRow}}" Value="True">
+   <Setter Property="Visibility" Value="Visible"/>
+  </DataTrigger></Style.Triggers>
+ </Style>
+ <Style x:Key="CompactMappingKeycap" BasedOn="{StaticResource CompactKeycap}" TargetType="Border">
+  <Style.Triggers><DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=DataGridRow}}" Value="True">
+   <Setter Property="Visibility" Value="Collapsed"/>
+  </DataTrigger></Style.Triggers>
+ </Style>
+ <DataTemplate x:Key="CompactMappingStatusCell">
+  <StackPanel Orientation="Horizontal">
+   <CheckBox x:Name="EnabledToggle" IsChecked="{Binding Enabled, Mode=OneWay}" VerticalAlignment="Center" AutomationProperties.Name="Zuordnung aktiv">
+    <CheckBox.Style><Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}">
+     <Setter Property="Visibility" Value="Collapsed"/>
+     <Style.Triggers><DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=DataGridRow}}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+    </Style></CheckBox.Style>
+   </CheckBox>
+   <TextBlock Margin="3,0,0,0" VerticalAlignment="Center">
+    <TextBlock.Style><Style TargetType="TextBlock">
+     <Setter Property="Text" Value="Inaktiv"/><Setter Property="Foreground" Value="#A4B4C9"/>
+     <Style.Triggers><DataTrigger Binding="{Binding IsChecked, ElementName=EnabledToggle}" Value="True"><Setter Property="Text" Value="Aktiv"/><Setter Property="Foreground" Value="#66E0C2"/></DataTrigger><DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=DataGridRow}}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers>
+    </Style></TextBlock.Style>
+   </TextBlock>
+  </StackPanel>
+ </DataTemplate>
+ <DataTemplate x:Key="CompactMappingInputCell">
+  <Grid>
+   <Border Style="{StaticResource CompactMappingKeycap}" ToolTip="{Binding SelectedItem.Caption, ElementName=InputSelector}"><TextBlock Text="{Binding SelectedItem.Label, ElementName=InputSelector, FallbackValue=—, TargetNullValue=—}" Foreground="#E7EDF7" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" FontWeight="SemiBold"/></Border>
+   <DockPanel Style="{StaticResource CompactMappingEditor}">
+    <Button DockPanel.Dock="Right" Tag="CaptureInput" CommandParameter="Capture" Content="Aufnehmen" Padding="6,4" Margin="6,0,0,0" AutomationProperties.Name="Eingabetaste aufnehmen"/>
+    <ComboBox x:Name="InputSelector" Tag="Input" ItemsSource="{DynamicResource MappingInputKeys}" DisplayMemberPath="Caption" SelectedValuePath="Key" SelectedValue="{Binding Input, Mode=OneWay}" AutomationProperties.Name="Eingabetaste"/>
+   </DockPanel>
+  </Grid>
+ </DataTemplate>
+ <DataTemplate x:Key="CompactMappingOutputCell">
+  <Grid>
+   <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+    <TextBlock Text="→" Foreground="#60CDFF" Margin="0,0,8,0" VerticalAlignment="Center">
+     <TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers><DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=DataGridRow}}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
+    </TextBlock>
+    <Border Style="{StaticResource CompactMappingKeycap}" ToolTip="{Binding SelectedItem.Caption, ElementName=OutputSelector}"><TextBlock Text="{Binding SelectedItem.Label, ElementName=OutputSelector, FallbackValue=—, TargetNullValue=—}" Foreground="#E7EDF7" FontWeight="SemiBold"/></Border>
+   </StackPanel>
+   <DockPanel Style="{StaticResource CompactMappingEditor}">
+    <Button DockPanel.Dock="Right" Tag="CaptureOutput" CommandParameter="Capture" Content="Aufnehmen" Padding="6,4" Margin="6,0,0,0" AutomationProperties.Name="Ausgabetaste aufnehmen"/>
+    <ComboBox x:Name="OutputSelector" Tag="Output" ItemsSource="{DynamicResource MappingOutputKeys}" DisplayMemberPath="Caption" SelectedValuePath="Key" SelectedValue="{Binding Output, Mode=OneWay}" AutomationProperties.Name="Ausgabetaste"/>
+   </DockPanel>
+  </Grid>
+ </DataTemplate>
+ <Style x:Key="MappingTriggerChoice" TargetType="RadioButton">
+  <Setter Property="Template" Value="{StaticResource SquareToggleTemplate}"/>
+  <Setter Property="Foreground" Value="#E7EDF7"/>
+  <Setter Property="Cursor" Value="Hand"/>
+ </Style>
+ <DataTemplate x:Key="CompactMappingDelayCell">
+  <DockPanel>
+   <Button DockPanel.Dock="Right" Tag="EditMapping" CommandParameter="Edit" Padding="7,4" Margin="6,0,0,0" VerticalAlignment="Center">
+    <Button.Style><Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+     <Setter Property="Content" Value="Bearbeiten"/>
+     <Style.Triggers><DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=DataGridRow}}" Value="True"><Setter Property="Content" Value="Fertig"/></DataTrigger></Style.Triggers>
+    </Style></Button.Style>
+   </Button>
+   <Grid VerticalAlignment="Center">
+    <StackPanel Style="{StaticResource CompactMappingEditor}" Margin="0,3" AutomationProperties.Name="Auslösung">
+     <RadioButton x:Name="ImmediateToggle" Tag="ImmediateMapping" Content="Sofort" Margin="0,0,0,4">
+      <RadioButton.Style><Style TargetType="RadioButton" BasedOn="{StaticResource MappingTriggerChoice}">
+       <Style.Triggers>
+        <DataTrigger Binding="{Binding HoldEnabled}" Value="False"><Setter Property="IsChecked" Value="True"/></DataTrigger>
+       </Style.Triggers>
+      </Style></RadioButton.Style>
+     </RadioButton>
+     <RadioButton x:Name="HoldToggle" Tag="DelayedMapping" Style="{StaticResource MappingTriggerChoice}"
+                  IsChecked="{Binding HoldEnabled, Mode=OneWay}">
+      <TextBlock Text="{Binding Tag, RelativeSource={RelativeSource AncestorType=DataGrid}, StringFormat={}Nach {0} ms}"/>
+     </RadioButton>
+    </StackPanel>
+    <TextBlock Margin="3,0,0,0" VerticalAlignment="Center">
+     <TextBlock.Style><Style TargetType="TextBlock">
+      <Setter Property="Text" Value="Sofort"/><Setter Property="Foreground" Value="#E7EDF7"/>
+      <Style.Triggers>
+       <DataTrigger Binding="{Binding IsChecked, ElementName=HoldToggle}" Value="True">
+        <Setter Property="Text" Value="{Binding Tag, RelativeSource={RelativeSource AncestorType=DataGrid}, StringFormat={}{0} ms}"/>
+       </DataTrigger>
+       <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=DataGridRow}}" Value="True">
+        <Setter Property="Visibility" Value="Collapsed"/>
+       </DataTrigger>
+      </Style.Triggers>
+     </Style></TextBlock.Style>
+    </TextBlock>
+   </Grid>
+  </DockPanel>
+ </DataTemplate>
+</ResourceDictionary>

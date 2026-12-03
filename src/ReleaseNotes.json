@@ -1,0 +1,334 @@
+{
+  "Version": "1.7.4",
+  "Releases": [
+    {
+      "Version": "1.7.4",
+      "Date": "2026-12-03",
+      "Changes": [
+        "Schleichtasten, Hotkey-Felder und Aufnahmedialoge zeigen einheitliche Tastennamen und die Zeichen der aktiven Windows-Tastaturbelegung, zum Beispiel #, Strg und Maus 4."
+      ]
+    },
+    {
+      "Version": "1.7.3",
+      "Date": "2026-12-02",
+      "Changes": [
+        "Deaktivierte Optionen für Recoil, Scope, Overlays, Analog und Tasten-Mappings werden im laufenden Eingabezyklus übersprungen. Die Analog-Vorschau pausiert, solange Analog ausgeschaltet ist.",
+        "Die rohe Mausaufnahme läuft nur während der Kalibrierung. Das Recoil-Overlay erfasst neue Werte nur bei aktivierter Anzeige und die Dauer nur mit „Zeit stoppen“. Der Hotkey kann die Anzeige weiterhin einschalten."
+      ]
+    },
+    {
+      "Version": "1.7.2",
+      "Date": "2026-12-02",
+      "Changes": [
+        "Das Recoil-Overlay bleibt im ausgewählten Vordergrundspiel auch zwischen Ausgaben sichtbar. Der letzte Tabellenpunkt und die zuletzt ausgegebene Geschwindigkeit bleiben bis zum nächsten Durchlauf stehen.",
+        "Die Option „Zeit stoppen“ zeigt die Laufzeit in Millisekunden. Der Timer startet mit jeder Ausgabe neu und hält am Ende den letzten Wert fest.",
+        "Der einstellbare Hotkey schaltet die Checkbox „Recoil-Overlay im Spiel“ direkt um und speichert den Zustand. Standard ist F10."
+      ]
+    },
+    {
+      "Version": "1.7.1",
+      "Date": "2026-12-01",
+      "Changes": [
+        "Das separate Recoil-Overlay zeigt während der Ausgabe den aktuellen Tabellenpunkt und die tatsächlich verwendete Geschwindigkeit in °/s.",
+        "Das Recoil-Overlay lässt sich separat aktivieren und über sein Zahnrad per Vorschau oder Prozentangaben positionieren."
+      ]
+    },
+    {
+      "Version": "1.7.0",
+      "Date": "2026-12-01",
+      "Changes": [
+        "Hotkeys als Kompaktliste mit Tastenkappen für Stehen und Knien sowie eigenem Autoclicker-Abschnitt. Globale Mappings und Spielprofil-Mappings teilen dieselbe Zeilenansicht und lassen sich direkt in der Zeile bearbeiten.",
+        "Info-Symbole erklären die Einstellungen von Haltungstasten, globalen Mappings, Spielprofil-Mappings und Autoclicker. Die Beschreibungen passen sich der verfügbaren Breite an.",
+        "Für jede Zuordnung stehen Sofort und die eingestellte Haltezeit als zwei sich gegenseitig ausschließende Optionen bereit. Neue Zuordnungen starten mit Sofort.",
+        "OEM-Tasten erscheinen in der Hotkey-Übersicht und den Mapping-Auswahlfeldern mit den Zeichen der aktiven Windows-Tastaturbelegung.",
+        "Analog verwendet feste ±22,5° um jede der acht Bewegungsrichtungen. Dadurch schließen die Sektoren oberhalb der Stick-Totzone lückenlos aneinander an."
+      ]
+    },
+    {
+      "Version": "1.6.4",
+      "Date": "2026-11-28",
+      "Changes": [
+        "Neuer Hauptbereich Crosshair mit Fadenkreuz-Symbol und Live-Vorschau. Form, Größe, Linienstärke, Farbe und X-/Y-Pixelversatz werden automatisch gespeichert. Die Position basiert auf der aktuellen Monitorauflösung und berücksichtigt Windows-Skalierung.",
+        "Crosshair anzeigen lässt sich pro Spielprofil beim Anlegen und Bearbeiten aktivieren. Das Fadenkreuz erscheint nur, wenn das unter Spiele ausgewählte Spiel im Vordergrund ist, unabhängig von Recoil.",
+        "Frei wählbarer Ausblend-Hotkey für Tastatur oder Maus. Standard ist die rechte Maustaste. Wahlweise während des Haltens ausblenden oder mit jedem Druck umschalten."
+      ]
+    },
+    {
+      "Version": "1.6.3",
+      "Date": "2026-11-27",
+      "Changes": [
+        "Die Analog-Funktion überbrückt kurze Stickaussetzer mit einem 35-ms-Puffer. Die zuletzt ausgegebenen Bewegungstasten bleiben währenddessen gedrückt. Gültige Richtungswechsel und Fokusverlust wirken sofort.",
+        "Die Obergrenze für Schleichtasten lässt sich im Analog-Bereich zwischen 5 und 100 % einstellen. Die Untergrenze bleibt bei 5 %, der Standard für die Obergrenze bei 50 %. Das Sektorradar zeigt den eingestellten Bereich."
+      ]
+    },
+    {
+      "Version": "1.6.2",
+      "Date": "2026-11-27",
+      "Changes": [
+        "Der linke Stick wird im Analog-Bereich live als Sektorradar angezeigt. Der Punkt folgt Richtung und Ausschlag. Acht beschriftete Sektoren zeigen die aktuelle Winkeltoleranz und die gewählte WASD-Richtung. Der Schleichbereich von 5 bis 50 % ist markiert."
+      ]
+    },
+    {
+      "Version": "1.6.1",
+      "Date": "2026-11-27",
+      "Changes": [
+        "Neuer Hauptbereich Analog mit XInput-Live-Anzeige, acht WASD-Richtungen für den linken Stick und mehreren gleichzeitig gehaltenen Schleichtasten. Die Einrichtung mit Steam Input wird in der Anwendung erklärt.",
+        "Spiel bearbeiten und Kalibrierung sind über das Rechtsklick-Menü des Spielprofils erreichbar. Neben der Spielbeschreibung steht der Button Mappings.",
+        "Umschaltbares Scope und Sidescope lassen sich pro Spiel mit eigenen Hotkeys aktivieren. Pro Waffenprofil gibt es für jedes Scope separate Kurven für Stehen und Knien. Schaltflächen markieren den angezeigten Kurvensatz. Das Mini-Overlay kennzeichnet Scope V2 mit X2 und das Sidescope mit Side.",
+        "Die optionale Einstellung Scope V2 nur beim Zielen erlaubt den Wechsel per Hotkey, auch per Shift, nur bei gedrückter rechter Maustaste. Beim Loslassen wird wieder Scope aktiv."
+      ]
+    },
+    {
+      "Version": "1.6.0",
+      "Date": "2026-11-26",
+      "Changes": [
+        "Der Waffenfächer steht unter der Spielprofilbeschreibung. Bildkacheln wählen die aktive Waffe. Waffenbild, Feuerrate und Attachments stehen daneben oder bei schmalem Fenster darunter.",
+        "Plus-Symbole unter der jeweiligen Liste öffnen eigene Ansichten zum Anlegen von Spielen und Waffen. Rechtsklick löscht das angeklickte Profil nach Bestätigung. Waffenprofile können per Rechtsklick umbenannt und mit einem anderen Bild versehen werden.",
+        "Attachment-Katalog, Reihenfolge und Feuerrate bleiben direkt in der Waffenkarte bedienbar. Die zuletzt aktive Waffe wird pro Spiel gespeichert und beim Wechsel oder Neustart wieder ausgewählt.",
+        "Spiel bearbeiten, Kalibrierung und Mapping stehen im Spielmenü. Die Waffenkarte ist nur im Recoil-Bereich sichtbar und wird in Mapping, Kalibrierung und beim Anlegen eines Profils ausgeblendet.",
+        "Recoil verwenden steuert Waffenkarte, Kalibrierung, Haltung und Mini-Overlay gemeinsam. Die frühere Einstellung Waffenkarte anzeigen entfällt. Gespeicherte Profile und Kalibrierungen bleiben erhalten.",
+        "Das klickdurchlässige Mini-Overlay zeigt Waffenprofil und aktive Haltung im zugeordneten Vordergrund-Spielfenster. Bei eingeschaltetem Autoclicker erscheint eine zusätzliche Statuszeile.",
+        "Im Zahnrad-Dialog lässt sich die Overlay-Position ziehen oder horizontal und vertikal in Prozent eingeben. Die Hintergrundtransparenz ist von 0 bis 100 Prozent einstellbar. Die Vorschau reagiert direkt und die Beschriftung bleibt deckend."
+      ]
+    },
+    {
+      "Version": "1.5.8",
+      "Date": "2026-11-23",
+      "Changes": [
+        "Der Autoclicker-Hotkey schaltet die wiederholten Linksklicks ein und aus. Beim Verlassen des Spielfensters schaltet sich der Autoclicker aus.",
+        "FOV Hüfte und FOV ADS lassen sich pro Spiel beim Anlegen oder Bearbeiten speichern und erscheinen unter der Empfindlichkeit."
+      ]
+    },
+    {
+      "Version": "1.5.7",
+      "Date": "2026-11-22",
+      "Changes": [
+        "Autoclicker unter Hotkeys ergänzt. Ein frei belegbarer Hotkey löst einen Linksklick von 50 ms aus. Beim Halten folgen weitere Klicks mit jeweils 50 ms Pause.",
+        "Der Hotkey gilt für alle Spielprofile und löst Klicks nur im zugeordneten Vordergrundprozess des ausgewählten Spiels aus."
+      ]
+    },
+    {
+      "Version": "1.5.6",
+      "Date": "2026-11-18",
+      "Changes": [
+        "Fehler beim Klick auf „Prozesse aktualisieren“ im Spieledialog behoben: Der spätere Button-Rückruf verwendet direkt gebundene Funktionsblöcke und benötigt keine im Ereigniskontext sichtbaren Hilfsfunktionsnamen mehr.",
+        "Das Erneuern der Prozessliste erhält die aktuelle Zuordnung, auch bei inzwischen beendetem Prozess, sowie noch nicht gespeicherte Icon-Auswahlen. Vorübergehende Lesefehler werden im Dialog angezeigt; die bisherige Liste bleibt erhalten und ein erneuter Versuch ist möglich.",
+        "Kleine Spiel-Icons in der Spieleliste werden für die tatsächliche Pixelgröße einschließlich Windows-DPI-Skalierung aufbereitet und hochwertig sowie pixelgenau dargestellt. Beim Monitor-/DPI-Wechsel wird die kleine Darstellung angepasst.",
+        "Die Listenvarianten entstehen ausschließlich im Arbeitsspeicher. Die große Spielübersicht und die einzelne gespeicherte Icondatei pro Spiel bleiben erhalten. Fehler beim Nachladen eines kleinen Icons erhalten die vorige Darstellung statt einen Ereignisfehler auszulösen.",
+        "Regressionstests für den tatsächlich angezeigten Funktionssichtbarkeitsfehler, wiederholte Prozessaktualisierung, Fehlerbehandlung und DPI-gerechte Iconbilder ergänzt."
+      ]
+    },
+    {
+      "Version": "1.5.5",
+      "Date": "2026-11-18",
+      "Changes": [
+        "Prozess-Icons werden aus den eingebetteten Icon-Ressourcen der EXE in der größten verfügbaren Originalgröße ausgelesen, einschließlich 256 × 256 Pixel, sofern enthalten. Eine kleine Variante wird nicht mehr pauschal für die Spielübersicht vergrößert.",
+        "PNG- und klassische DIB-Iconressourcen werden unterstützt. Transparenz und Originalgröße bleiben bei der Speicherung als PNG erhalten. Bei Programmen ohne eingebettete Icongruppe bleibt die bisherige Windows-Iconauslesung als Rückfall verfügbar.",
+        "Im Spieledialog „Prozess-Icon neu laden“ ergänzt. Bereits gespeicherte Icons können beim Speichern gezielt durch die höher aufgelöste Variante ersetzt werden, auch bei unverändertem Prozess.",
+        "Manuell gewählte und bestehende Icons werden nicht automatisch überschrieben. Weiterhin existiert genau eine Icondatei pro Spiel; der vorhandene Pfad icon/icon.png wird ersetzt.",
+        "Prozessbindung, globale Hotkeys, Mappings, Recoil und die Absturzkorrektur der Rohmauserfassung bleiben erhalten. Tests mit echten mehrteiligen EXE-Iconressourcen, Transparenz und kleinen DIB-Icons ergänzt."
+      ]
+    },
+    {
+      "Version": "1.5.4",
+      "Date": "2026-11-18",
+      "Changes": [
+        "Wiederkehrenden Absturz bei Windows-Fensternachrichten behoben. Das Ereignisprotokoll meldete PSInvalidOperationException in ScriptBlock.GetContextFromTLS über HwndSource.PublicHooksFilterMessage.",
+        "Den PowerShell-Fensterhook für Rohmaus-Nachrichten durch einen dauerhaft referenzierten C#-Rückruf ersetzt. Die Nachrichtenverarbeitung benötigt keinen PowerShell-Ausführungskontext mehr.",
+        "Kalibrierungsbewegungen werden im C#-Teil gesammelt und kontrolliert durch die Oberfläche übernommen. Start, Abschluss, Abbruch und Programmende setzen Aufnahme und Zähler zuverlässig zurück.",
+        "Fehler während der Rohmausaufnahme beenden die Messung mit einem Hinweis, statt eine Ausnahme aus der Windows-Nachrichtenfunktion austreten zu lassen.",
+        "Stresstest mit 4000 Fensternachrichten auf einem STA-Thread ohne PowerShell-Kontext und 20 Registrierungs-/Schließzyklen ergänzt. Prozessbindung, Mappings, Profile und Kalibrierwerte bleiben erhalten."
+      ]
+    },
+    {
+      "Version": "1.5.3",
+      "Date": "2026-11-18",
+      "Changes": [
+        "Spielprofile können einem laufenden Windows-Prozess zugeordnet werden. Gespeichert wird der vollständige EXE-Pfad; die Zuordnung bleibt über Spiel- und Rechnerneustarts erhalten.",
+        "Alle Haltungstasten einschließlich globaler Hotkeys, globale und spielbezogene Mappings, Recoil und F8-Kalibrierung wirken ausschließlich im Vordergrundprozess des ausgewählten Spielprofils. Ohne Prozesszuordnung oder bei nicht lesbarem Prozess bleibt die Ausgabe gesperrt.",
+        "Mappings prüfen den Vordergrundprozess direkt bei Tastatur- und Mausereignissen. Fensterwechsel beenden gehaltene oder ausstehende Ausgaben; außerhalb des Spiels gedrückte Haltungstasten werden nicht nachträglich ausgeführt.",
+        "Beim Auswählen eines Prozesses wird dessen EXE-Icon einmalig beim Speichern übernommen. Pro Spiel gibt es genau eine gespeicherte Icondatei unter data/<Spielname>/icon/icon.png. Ein neues Prozess-Icon oder manueller Upload ersetzt dieselbe Datei.",
+        "Vorher zugeordnete globale Icons und ihre Verweise werden gelöscht, ohne sie zu übernehmen. Der globale Ordner data/icons wird einschließlich Inhalt entfernt. Auch der Updater bereinigt vorhandene Installationen; persönliche Spiel-, Waffen- und Kalibrierungsdaten bleiben erhalten.",
+        "Gespeicherte Icons sind auf das eigene Spiel beschränkt und bleiben unabhängig vom laufenden Prozess verfügbar. Beim Umbenennen eines Spiels zieht die Iconzuordnung mit dem Spielordner um."
+      ]
+    },
+    {
+      "Version": "1.5.2",
+      "Date": "2026-11-18",
+      "Changes": [
+        "Gesamte Analog-Funktion entfernt: Navigation, Stick-Abfrage, WASD-Umsetzung, Schleich-Hotkey, Richtungsanzeige sowie zugehörige Eingabe- und Mapping-Verknüpfungen.",
+        "HidHide-Integration samt Geräteauswahl, Sperr- und Freigabefunktionen, Downloadzugang und eigenen Icons vollständig entfernt.",
+        "Konfigurationseinträge Analog und ControllerHiding werden beim Start und beim Update entfernt. Der Updater entfernt auch die alten Module aus bestehenden Installationen und erhält Spielprofile, Waffen, Kalibrierungen, Hotkeys und Mappings.",
+        "Vor dem Update gesetzte Controllersperren in Version 1.5.1 oder im separat installierten HidHide aufheben. Der externe Treiber wird durch das Entfernen der Anwendungsfunktion nicht deinstalliert."
+      ]
+    },
+    {
+      "Version": "1.5.1",
+      "Date": "2026-11-18",
+      "Changes": [
+        "Gerätebezogene Controllersperre über den separat installierten HidHide-Treiber im Bereich Analog ergänzt: physisches Gerät auswählen, für Spiele sperren und Sperre wieder aufheben.",
+        "Beim Sperren wird die laufende GameManager.exe für den Controllerzugriff freigeschaltet. Die HID- und bei Xbox/XInput benötigten USB-/XUSB-Kennungen des ausgewählten Geräts werden verwendet; ein zweiter Controller wird nicht pauschal gesperrt.",
+        "Geräteauswahl und Sperren werden über Windows-Gerätekennungen gespeichert, unabhängig von der XInput-Nummer für die WASD-Umsetzung. Nach erneutem Verbinden ist die XInput-Auswahl zu prüfen.",
+        "Statusanzeige und Downloadzugang für HidHide ergänzt. Treiberinstallation und Windows-Neustart sind einmalig erforderlich; nach dem Sperren Controller neu verbinden und Spiele neu starten. Keine automatische Treiberinstallation.",
+        "Sperren bleiben bis zum ausdrücklichen Aufheben aktiv, auch nach Programmende oder ausgeschalteter WASD-Ausgabe. Das Aufheben entfernt nur die durch diese Installation hinzugefügten Gerätekennungen und erhält andere HidHide-Einstellungen.",
+        "Gemeinsam genutzte Empfänger werden bei uneindeutiger Trennung abgewiesen. Umgekehrte Anwendungslisten und andere inaktive Gerätesperren werden nicht ungefragt verändert oder aktiviert.",
+        "Updater ergänzt neutrale Einstellfelder für die Controllersperre und erhält bestehende Geräteauswahl und Sperrzuordnungen."
+      ]
+    },
+    {
+      "Version": "1.5.0",
+      "Date": "2026-11-18",
+      "Changes": [
+        "Neue Spieloption „Recoil verwenden“ unter „Waffenkarte anzeigen“ beim Anlegen und Bearbeiten. Bestehende und neue Spiele verwenden Recoil standardmäßig.",
+        "Ohne Recoil werden Waffenauswahl, Recoiltabellen und Kurven, Kalibrierung und Kalibrierungswarnung ausgeblendet. Recoilausgabe und Kalibrierungsstart sind gesperrt; Spiel-Mappings bleiben nutzbar. Vorhandene Waffenprofile und Kalibrierungen bleiben beim Umschalten erhalten.",
+        "Neuer globaler Bereich Analog unter Hotkeys: ausschließlich der linke Stick eines Xbox-360-Controllers steuert acht feste WASD-Richtungen. Der rechte Stick wird ignoriert.",
+        "Gemeinsame Winkeltoleranz einstellbar von ±0,1° bis ±22,5° (Standard ±22°). Unter 5 % Stickstärke neutral; 5 bis einschließlich 50 % Bewegung mit frei wählbarem Schleich-Hotkey; darüber nur Bewegung.",
+        "Schleich-Hotkey per Auswahl oder tatsächlichem Tastendruck/Mausklick aufnehmen. Gültige Eingaben werden sofort gespeichert; die Aufnahme schließt automatisch.",
+        "Live-Anzeige von Stickposition, Stärke, Richtungszonen und digitalen Tasten. Analog-Ausgabe standardmäßig deaktiviert; innerhalb der Anwendung nur Vorschau. Beim Zentrieren, Trennen, Einstellen, Abschalten und Beenden werden ausgegebene Tasten freigegeben.",
+        "Updater ergänzt fehlende Analog-Einstellungen und Recoil-Spieloption, ohne persönliche Profile, Mappings, Kalibrierungen oder vorhandene Einstellwerte zu überschreiben."
+      ]
+    },
+    {
+      "Version": "1.4.0",
+      "Date": "2026-11-16",
+      "Changes": [
+        "Globale Mappings im Bereich Hotkeys ergänzt. Die Zuordnungen gelten für alle Spielprofile und Waffen und werden unabhängig von den Spiel-Mappings gespeichert.",
+        "Globale Mappings unterstützen Tastatur- und Maustasten, direkte Sonderzeichen, Aufnahme per Tastendruck/Mausklick, Aktivierung und Entfernen.",
+        "Eine eigene gemeinsame Haltezeit gilt für globale Zuordnungen mit aktivierter Wartezeit-Checkbox. Kurzes Drücken gibt die Originaltaste aus; nach Ablauf folgt ein einmaliger 50-ms-Impuls der zugeordneten Taste.",
+        "Bei gleicher Eingabe haben aktive globale Mappings Vorrang. Spielzuordnungen bleiben erhalten und werden nach Deaktivieren oder Entfernen des globalen Mappings wieder wirksam.",
+        "Globale Mappings wirken außerhalb der Anwendung auch bei geöffnetem Hotkeys-Bereich; Spiel-Mappings bleiben auf Spiele beschränkt. Kalibrierung, Tastenaufnahme und Eingaben in der Anwendung selbst bleiben geschützt.",
+        "Update ergänzt fehlende globale Einstellungsfelder, ohne vorhandene Mappings, Haltezeiten, Profile oder Kalibrierungen zu überschreiben."
+      ]
+    },
+    {
+      "Version": "1.3.7",
+      "Date": "2026-11-16",
+      "Changes": [
+        "Sonderregel für die Haltungstaste Shift: Stehen oder Knien wird nur gewählt, wenn die rechte Maustaste nicht gedrückt ist. Dies gilt für beide Shift-Tasten.",
+        "Ein bei gedrückter rechter Maustaste ignorierter Shift-Druck wird nicht nachträglich ausgeführt, wenn die Maustaste losgelassen wird. Für eine erneute Haltungsauswahl ist ein neuer Shift-Tastendruck nötig.",
+        "Andere Haltungstasten und die eigentliche Tastatur-/Mausausgabe sowie Mappings bleiben unverändert."
+      ]
+    },
+    {
+      "Version": "1.3.6",
+      "Date": "2026-11-16",
+      "Changes": [
+        "Mappings mit aktivierter Wartezeit geben nach Ablauf genau einen Tastendruck für 50 ms aus. Sie verwenden damit dieselbe Impulsdauer wie nachgeholte kurze Originaltasten.",
+        "Die zugeordnete Taste wird automatisch wieder losgelassen, unabhängig vom Loslassen der Quelltaste. Längeres Halten und Tastaturwiederholung lösen keinen weiteren Impuls aus; erst ein neuer physischer Tastendruck kann erneut auslösen.",
+        "Das Verhalten gilt auch für gemappte Maustasten und direkte Unicode-Ausgaben. Mappings ohne Wartezeit behalten ihre bisherige Drücken-/Loslassen-Funktion.",
+        "Gemeinsame Haltezeit, individuelle Wartezeit-Checkboxen, Profile und Kalibrierungen bleiben erhalten. Fenster-/Profilwechsel und Deaktivieren geben aktive Impulse sicher frei."
+      ]
+    },
+    {
+      "Version": "1.3.5",
+      "Date": "2026-11-16",
+      "Changes": [
+        "Speichern von Profilen und Kalibrierungen abgesichert: eindeutige temporäre Dateien, atomarer Dateiaustausch und Sicherung der vorherigen gültigen Datei statt erzwungenem Verschieben.",
+        "Kurzzeitige Dateisperren werden erneut versucht; dauerhafte Sperren lassen die bestehende Datei und vollständige temporäre Daten erhalten. Gleichzeitige Schreibvorgänge werden serialisiert.",
+        "Unveränderte Kalibrierungen werden beim Profilwechsel nicht mehr neu geschrieben. Scheitert das Speichern der Profile nach einer Kalibrierungsänderung, wird die vorherige Kalibrierungsdatei wiederhergestellt.",
+        "Beim Start werden fehlende Konfigurationsdateien aus gültigen temporären Dateien oder Sicherungen wiederhergestellt. Recovery-Quellen bleiben erhalten; ungültige Reste führen zum Abbruch statt zu leeren Standarddaten.",
+        "Ein zweiter Anwendungsstart für denselben Datenordner wird verhindert. Dateizugriffsfehler erhalten eine passende Fehlermeldung."
+      ]
+    },
+    {
+      "Version": "1.3.4",
+      "Date": "2026-11-15",
+      "Changes": [
+        "Mapping-Spielbezug ausdrücklich kenntlich gemacht und geprüft: Zuordnungen liegen am Spielprofil und gelten für alle Waffenprofile; ein Waffenwechsel ändert die Regeln nicht.",
+        "Normale Tastenausgaben verwenden jetzt physische Scancodes einschließlich erweiterter Tasten wie Divide. Drücken und Loslassen verwenden denselben gespeicherten Scancode.",
+        "Nachgeholte kurze Originaltasten bei aktiver Wartezeit werden mindestens 50 ms gehalten, damit sie nicht nur als unmittelbar aufeinanderfolgendes Drücken/Loslassen ausgegeben werden.",
+        "Sonderzeichen-Ausgaben wie $ und / erfolgen direkt als Unicode-Zeichen ohne simulierte Shift-/Alt-Kombinationen. Für Spielaktionen stehen weiterhin physische Tasten wie Divide (Nummernblock /) zur Auswahl.",
+        "Fenster-/Profilwechsel und Deaktivieren geben auch zeitlich verlängerte Originaltastendrücke frei; ausstehende Ausgaben werden verworfen."
+      ]
+    },
+    {
+      "Version": "1.3.3",
+      "Date": "2026-11-15",
+      "Changes": [
+        "Mapping-Auswahl um Sonderzeichen wie $ und / erweitert. Benötigte Modifikatortasten werden passend zum Tastaturlayout erkannt und ausgegeben.",
+        "Neue Checkbox Wartezeit pro Mapping: jede Zuordnung kann sofort oder erst nach längerem Halten auslösen. Die Haltezeit wird gemeinsam pro Spielprofil eingestellt (Standard 300 ms, 1 bis 60000 ms).",
+        "Bei aktivierter Wartezeit bleibt die Originaltaste zunächst unterdrückt. Loslassen vor Ablauf gibt die Originaltaste einmal aus; ab Erreichen der Haltezeit wird die zugeordnete Taste bis zum Loslassen gehalten.",
+        "Gleichzeitige Tastatur- und Maustasten werden unabhängig verarbeitet. Fenster-/Profilwechsel und Bearbeiten verwerfen ausstehende Aktionen und geben gehaltene Ausgaben frei.",
+        "Bestehende Zuordnungen bleiben standardmäßig sofort aktiv. Eine zuvor aktivierte globale Warteoption wird auf bestehende Mapping-Zeilen übertragen; individuelle Einstellungen und die gemeinsame Dauer bleiben beim Update erhalten."
+      ]
+    },
+    {
+      "Version": "1.3.2",
+      "Date": "2026-11-15",
+      "Changes": [
+        "Mausrad-Scrollen in der gesamten Spielübersicht korrigiert, auch unterhalb der Waffenkarte über Kurven, Tabellen, Eingabefeldern und Buttons.",
+        "Nicht scrollbare innere Bereiche reichen das Mausrad an die Seite weiter. Tabellen mit eigenem Scrollbereich scrollen zunächst selbst und geben am oberen bzw. unteren Rand an die Spielübersicht ab."
+      ]
+    },
+    {
+      "Version": "1.3.1",
+      "Date": "2026-11-15",
+      "Changes": [
+        "Waffenkarte auf Werkbank-Ansicht umgestellt: Waffenbild und Feuerrate links, Attachmentliste und Aktionen rechts.",
+        "Die Karte wächst automatisch mit der Anzahl der Attachments. Alle Einträge werden vollständig ohne eigenen Scrollbereich angezeigt.",
+        "Bei schmaler Kartenbreite stehen die Bereiche untereinander. Reihenfolge, Waffenbilder, Feuerrate und Ausblendfunktion bleiben erhalten."
+      ]
+    },
+    {
+      "Version": "1.3.0",
+      "Date": "2026-11-15",
+      "Changes": [
+        "Waffenkarte im Datenblatt-Stil: Waffenbild und Feuerrate oben, nummerierte Attachmentliste mit Bild und Bezeichnung darunter.",
+        "Attachments lassen sich in der Liste nach oben/unten verschieben, hinzufügen und entfernen. Die Reihenfolge bleibt frei wählbar und wird pro Waffe gespeichert.",
+        "Waffenkarte passt sich der Fensterbreite an; bei schmalen Fenstern steht sie unter den Spielinformationen. Ausgeblendete Waffenkarte zeigt die Feuerrate weiterhin unterhalb der Recoiltabellen.",
+        "Stehen und Knien gleichzeitig nebeneinander mit eigenen Kurven und Recoiltabellen. Die bisherigen Umschaltbuttons entfallen.",
+        "Bearbeitung, automatisches Speichern, Punkte und Kopieren/Einfügen funktionieren unabhängig pro Haltung. Gemeinsame Zufallsbereiche bleiben oberhalb beider Tabellen.",
+        "Aktionsbuttons in Hauptansicht, Dialogen und Updater erhalten einheitliche Vektoricons zusätzlich zum Text. Gleiche Funktionen verwenden dieselben Symbole.",
+        "Aktive Haltung, Kalibrierung und Recoilberechnungen bleiben von den Darstellungsänderungen unbeeinflusst."
+      ]
+    },
+    {
+      "Version": "1.2.2",
+      "Date": "2026-11-15",
+      "Changes": [
+        "Aufgenommene Tastatur- und Maustasten werden sofort übernommen; das Aufnahmefenster schließt automatisch.",
+        "Dies gilt für globale Hotkeys und beide Felder der Spiel-Mappings. Die zusätzliche Bestätigung entfällt.",
+        "Bei ungültigen Belegungen oder Speicherfehlern bleibt die Aufnahme zur Korrektur geöffnet."
+      ]
+    },
+    {
+      "Version": "1.2.1",
+      "Date": "2026-11-15",
+      "Changes": [
+        "Globale Haltungstasten per tatsächlichem Tastendruck oder Mausklick hinzufügen.",
+        "Ein- und Ausgabe der Spiel-Mappings über Aufnahme-Dialog zuweisen.",
+        "Alle fünf Maustasten für globale Hotkeys und Mapping unterstützt, einschließlich Drücken und Loslassen.",
+        "Während einer Aufnahme pausieren Haltungserkennung, Kalibrierung, Recoil und Mapping; F8 und doppelte Belegungen werden geprüft."
+      ]
+    },
+    {
+      "Version": "1.2.0",
+      "Date": "2026-11-14",
+      "Changes": [
+        "Zufallsbereiche über die Buttons Stehen bearbeiten und Knien bearbeiten verschoben.",
+        "Gemeinsame Zufallsbereiche pro Waffe für beide Haltungstabellen; bisherige Einstellungen werden zusammengeführt.",
+        "Standardwerte: 0,1 °/s, 0,1° und 10 ms. Mindestwert für alle drei Felder: 0,1."
+      ]
+    },
+    {
+      "Version": "1.1.0",
+      "Date": "2026-11-14",
+      "Changes": [
+        "Zufallsbereiche für Geschwindigkeit (°/s), Richtung (°) und Dauer (ms) pro Waffe und Haltung ergänzt.",
+        "Jeder Durchlauf verwendet unabhängig zufällige Abweichungen pro Tabellenzeile; Basiswerte und Kurvenansicht bleiben erhalten.",
+        "Zusätzlichen Auslösemodus samt eigenem Hotkey, Mausklick und Konfiguration entfernt.",
+        "Versionsnummer muss vor jedem neuen Build vom Benutzer bestätigt werden."
+      ]
+    },
+    {
+      "Version": "1.0.0",
+      "Date": "2026-11-13",
+      "Changes": [
+        "Versionierung eingeführt: Versionsnummer für Anwendung, Updater und Release-Archiv.",
+        "Changelog per Klick auf das MJ-Logo links oben erreichbar.",
+        "Fenstergröße beim Start an Inhalt und verfügbaren Bildschirmbereich angepasst.",
+        "Ausgangsstand enthält Spiel- und Waffenprofile, Kalibrierung, Recoiltabellen, Waffenkarte, globale Hotkeys und den separaten Updater."
+      ]
+    }
+  ]
+}

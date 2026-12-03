@@ -1,0 +1,70 @@
+name: Publish Game Manager
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build and verify the clean release
+        shell: powershell
+        run: |
+          $ErrorActionPreference='Stop'
+          if ($env:GITHUB_REF_NAME -notmatch '^v(\d{1,5}\.\d{1,5}\.\d{1,5})$') { throw 'Expected release tag vX.Y.Z' }
+          $version=$Matches[1]
+          .\Build.ps1 -Version $version
+          .\tests\Release.Tests.ps1
+          .\tests\AutoUpdate.Tests.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: game-manager-release
+          path: output/Release-*.zip
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: game-manager-release
+          path: output
+      - name: Publish the verified package
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          $ErrorActionPreference='Stop'
+          $PSNativeCommandUseErrorActionPreference=$false
+          $tag=$env:GITHUB_REF_NAME
+          if ($tag -notmatch '^v(\d{1,5}\.\d{1,5}\.\d{1,5})$') { throw 'Expected release tag vX.Y.Z' }
+          $version=$Matches[1]
+          $archive=Join-Path (Get-Location) ('output/Release-'+$version+'.zip')
+          if (!(Test-Path -LiteralPath $archive -PathType Leaf)) { throw 'Verified package missing' }
+          $existing=gh release view $tag --json isDraft 2>$null
+          if ($LASTEXITCODE -eq 0) {
+            if (!(($existing | ConvertFrom-Json).isDraft)) { throw 'This tag already has a published release.' }
+          } else {
+            gh release create $tag --verify-tag --draft --title "Game Manager $version"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+          gh release upload $tag $archive --clobber
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          gh release edit $tag --draft=false --latest
+          exit $LASTEXITCODE
