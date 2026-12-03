@@ -480,6 +480,7 @@ function Refresh-CalibrationLists {
 . (Join-Path $PSScriptRoot 'WindowSizing.ps1')
 . (Join-Path $PSScriptRoot 'ProfileScrolling.ps1')
 . (Join-Path $PSScriptRoot 'Changelog.ps1')
+. (Join-Path $PSScriptRoot 'AutoUpdateUI.ps1')
 $script:appVersion=(Get-ReleaseNotes).Version
 $BrandLogoButton.ToolTip='Version '+$script:appVersion+' · Changelog öffnen'
 $BrandLogoButton.Add_Click({ Show-Changelog })
@@ -811,7 +812,6 @@ Refresh-Games
 Save-State
 Remove-LegacyIconDirectory (Split-Path $script:storage -Parent)
 if (!$Check) {
- . (Join-Path $PSScriptRoot 'AutoUpdateUI.ps1')
  Initialize-AutoUpdate
  $script:timer.Start()
  $null=$window.ShowDialog()

@@ -521,10 +521,7 @@
     </TabItem>
    </TabControl>
   <DockPanel Grid.Row="2" Margin="0,10,0,0">
-   <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-    <TextBlock x:Name="AutoUpdateStatus" Foreground="#92A4BD" VerticalAlignment="Center" Margin="0,0,8,0"/>
-    <Button x:Name="OpenAutoUpdate" Content="Updates" CommandParameter="Update"/>
-   </StackPanel>
+   <TextBlock x:Name="AutoUpdateStatus" DockPanel.Dock="Right" Foreground="#92A4BD" VerticalAlignment="Center" Margin="8,0,0,0"/>
    <TextBlock x:Name="Status" Text="Bereit" Foreground="#92A4BD" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
   </DockPanel>
  </Grid>

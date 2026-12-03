@@ -1,6 +1,13 @@
 ﻿{
-  "Version": "1.7.6",
+  "Version": "1.7.7",
   "Releases": [
+    {
+      "Version": "1.7.7",
+      "Date": "2026-12-03",
+      "Changes": [
+        "Der Button für die manuelle Update-Suche befindet sich jetzt im Changelog, das über das MJ-Logo geöffnet wird. Die automatische Suche beim Start bleibt aktiv."
+      ]
+    },
     {
       "Version": "1.7.6",
       "Date": "2026-12-03",

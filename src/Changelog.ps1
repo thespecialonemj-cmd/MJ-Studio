@@ -12,7 +12,13 @@ function New-ChangelogWindow {
   <TextBlock Text="Changelog" FontSize="26" FontWeight="SemiBold"/>
   <TextBlock x:Name="CurrentVersion" Grid.Row="1" Foreground="#60CDFF" Margin="0,8,0,20"/>
   <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel x:Name="Releases"/></ScrollViewer>
-  <Button x:Name="CloseChangelog" CommandParameter="Cancel" Grid.Row="3" Content="Schließen" HorizontalAlignment="Right" Margin="0,18,0,0" IsCancel="True"/>
+  <StackPanel Grid.Row="3" Margin="0,18,0,0">
+   <TextBlock x:Name="ChangelogUpdateStatus" Foreground="#A4B4C9" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+   <WrapPanel HorizontalAlignment="Right" Margin="0,6,0,0">
+    <Button x:Name="OpenAutoUpdate" CommandParameter="Update" Content="Updates"/>
+    <Button x:Name="CloseChangelog" CommandParameter="Cancel" Content="Schließen" IsCancel="True"/>
+   </WrapPanel>
+  </StackPanel>
  </Grid>
 </Window>
 '@
@@ -35,6 +41,7 @@ function New-ChangelogWindow {
   $null=$list.Children.Add($panel)
  }
  $dialog.FindName('CloseChangelog').Add_Click({ [Windows.Window]::GetWindow($this).Close() })
+ Connect-AutoUpdateChangelog $dialog
  return $dialog
 }
 function Show-Changelog {

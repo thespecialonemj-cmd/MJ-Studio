@@ -1,6 +1,22 @@
 ﻿. (Join-Path $PSScriptRoot 'GitHubUpdate.ps1')
 $script:updateSourceRoot=$PSScriptRoot
 
+function Connect-AutoUpdateChangelog([Windows.Window]$dialog) {
+ $status=$dialog.FindName('ChangelogUpdateStatus')
+ $binding=[Windows.Data.Binding]::new('Text')
+ $binding.Source=$AutoUpdateStatus
+ $null=$status.SetBinding([Windows.Controls.TextBlock]::TextProperty,$binding)
+ $button=$dialog.FindName('OpenAutoUpdate')
+ $script:changelogUpdateButton=$button
+ $button.IsEnabled=!$script:autoUpdateWorker -and !$script:autoUpdateReady
+ $button.Add_Click({ Show-AutoUpdateOptions ([Windows.Window]::GetWindow($this)) })
+ $dialog.Add_Closed({ $script:changelogUpdateButton=$null })
+}
+
+function Set-ChangelogUpdateButtonEnabled([bool]$enabled) {
+ if ($script:changelogUpdateButton) { $script:changelogUpdateButton.IsEnabled=$enabled }
+}
+
 function Remove-AutoUpdateWork {
  $work=$script:autoUpdateWork
  if ($work -and (Split-Path -Parent $work) -eq $script:autoUpdateStore -and
@@ -40,11 +56,11 @@ function Start-AutoUpdateCheck {
    AddArgument($version).AddArgument($script:autoUpdateTokenPath).AddArgument($script:autoUpdateWork)
   $script:autoUpdatePending=$script:autoUpdateWorker.BeginInvoke()
   $AutoUpdateStatus.Text='Suche auf GitHub nach Updates …'
-  $OpenAutoUpdate.IsEnabled=$false
+  Set-ChangelogUpdateButtonEnabled $false
   $script:autoUpdatePoll.Start()
  } catch {
   Stop-AutoUpdateCheck
-  $OpenAutoUpdate.IsEnabled=$true
+  Set-ChangelogUpdateButtonEnabled $true
   $AutoUpdateStatus.Text='Die Update-Prüfung konnte nicht gestartet werden.'
  }
 }
@@ -67,7 +83,7 @@ function Complete-AutoUpdateCheck {
   }
   if (!$script:autoUpdateReady) {
    Stop-AutoUpdateCheck
-   $OpenAutoUpdate.IsEnabled=$true
+   Set-ChangelogUpdateButtonEnabled $true
    return
   }
   $AutoUpdateStatus.Text='Update '+$script:autoUpdateReady.Version+' bereit · Installation bei Rückkehr zum Game Manager'
@@ -90,12 +106,12 @@ function Complete-AutoUpdateCheck {
  } catch {
   $script:autoUpdateReady=$null
   Stop-AutoUpdateCheck
-  $OpenAutoUpdate.IsEnabled=$true
+  Set-ChangelogUpdateButtonEnabled $true
   $AutoUpdateStatus.Text='Das Update konnte nicht gestartet werden.'
  }
 }
 
-function Show-AutoUpdateOptions {
+function Show-AutoUpdateOptions([Windows.Window]$owner=$window) {
  if (!$script:autoUpdateFeed.Private) { Start-AutoUpdateCheck; return }
  [xml]$markup=@'
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -117,7 +133,7 @@ function Show-AutoUpdateOptions {
 </Window>
 '@
  $dialog=[Windows.Markup.XamlReader]::Load([Xml.XmlNodeReader]::new($markup))
- $dialog.Owner=$window
+ $dialog.Owner=$owner
  $dialog.Icon=$window.Icon
  $dialog.FontFamily=$window.FontFamily
  $dialog.Resources.MergedDictionaries.Add($script:fluentTheme)
@@ -159,7 +175,6 @@ function Initialize-AutoUpdate {
  $script:autoUpdatePoll=[Windows.Threading.DispatcherTimer]::new()
  $script:autoUpdatePoll.Interval=[TimeSpan]::FromMilliseconds(500)
  $script:autoUpdatePoll.Add_Tick({ Complete-AutoUpdateCheck })
- $OpenAutoUpdate.Add_Click({ Show-AutoUpdateOptions })
  $window.Add_Closed({ Stop-AutoUpdateCheck })
  $window.Add_ContentRendered({
   if ($script:autoUpdateStartupChecked) { return }

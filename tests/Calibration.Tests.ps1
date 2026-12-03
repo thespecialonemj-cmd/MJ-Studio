@@ -1726,7 +1726,18 @@ try {
  $changelog=New-ChangelogWindow
  Assert ($changelog.FindName('CurrentVersion').Text -eq ('Installierte Version: '+$notes.Version) -and $changelog.FindName('Releases').Children.Count -eq $notes.Releases.Count) 'changelog displays current version and all releases'
  Assert ($changelog.FindName('Releases').Children[0].Children.Count -eq ($notes.Releases[0].Changes.Count+1)) 'changelog includes each release change'
+ $updateButton=$changelog.FindName('OpenAutoUpdate')
+ Assert ($null -eq $window.FindName('OpenAutoUpdate') -and $updateButton.IsEnabled) 'update button is available in the changelog instead of the main window'
+ $AutoUpdateStatus.Text='Test: Update-Prüfung läuft'
+ Assert ($changelog.FindName('ChangelogUpdateStatus').Text -eq $AutoUpdateStatus.Text) 'changelog mirrors the live update status'
+ $originalAutoUpdateOptions=(Get-Item Function:Show-AutoUpdateOptions).ScriptBlock
+ try {
+  function Show-AutoUpdateOptions($owner) { $script:updateDialogOwner=$owner }
+  Click $updateButton
+  Assert ($script:updateDialogOwner -eq $changelog) 'the moved button starts the update action from the changelog'
+ } finally { Set-Item Function:Show-AutoUpdateOptions $originalAutoUpdateOptions }
  Click ($changelog.FindName('CloseChangelog'))
+ Assert (!$script:changelogUpdateButton) 'closing the changelog releases the update button reference'
  $script:changelogOpen=$true
  Assert (!(Test-RecoilOutputAllowed)) 'changelog blocks mouse output'
  $script:changelogOpen=$false

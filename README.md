@@ -10,7 +10,7 @@ Game Manager prüft beim Start auf neuere GitHub-Releases. Der Updater sichert d
 
 ## Versionierung und Changelog
 
-Ein Klick auf das MJ-Logo links oben öffnet das Changelog mit installierter Version, Veröffentlichungsdatum und Änderungen. Das Logo lässt sich auch mit Tab und Enter bedienen.
+Ein Klick auf das MJ-Logo links oben öffnet das Changelog mit installierter Version, Veröffentlichungsdatum und Änderungen. Über **Updates** lässt sich dort auch manuell nach Updates suchen. Das Logo lässt sich auch mit Tab und Enter bedienen.
 
 Die gemeinsame Quelle ist `src/ReleaseNotes.json`: `Version` enthält die aktuelle Versionsnummer im Format `Hauptversion.Nebenversion.Korrektur` (Start: 1.0.0). Für eine neue Veröffentlichung die Nummer erhöhen und einen Eintrag mit derselben Version, Datum und Änderungen oben in `Releases` ergänzen. Frühere Einträge bleiben erhalten. Korrekturen erhöhen die letzte Nummer, neue Funktionen die mittlere Nummer, inkompatible Änderungen die erste Nummer. Ein erneuter Build allein erhöht die Version nicht.
 
