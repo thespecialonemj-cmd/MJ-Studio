@@ -14,7 +14,7 @@ try {
   if (!(Test-Path -LiteralPath $path -PathType Leaf) -or (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash -ne $file.SHA256) { throw ('Release file did not verify: '+$file.Path) }
  }
  $feed=Get-Content -LiteralPath (Join-Path $fixture 'src/GitHubUpdateFeed.json') -Raw -Encoding UTF8 | ConvertFrom-Json
- if ($feed.Private -or $feed.Repository -ne 'joosmarco3-lgtm/GameManager') { throw 'Wrong public update channel.' }
+ if ($feed.Private -or $feed.Repository -ne 'thespecialonemj-cmd/MJ-Studio') { throw 'Wrong public update channel.' }
  foreach ($name in @('GameManager.exe','Updater.exe')) {
   if ([Diagnostics.FileVersionInfo]::GetVersionInfo((Join-Path $fixture $name)).ProductVersion -ne $version) { throw ('Wrong version: '+$name) }
  }
