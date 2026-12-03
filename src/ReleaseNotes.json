@@ -1,6 +1,13 @@
-{
-  "Version": "1.7.4",
+﻿{
+  "Version": "1.7.5",
   "Releases": [
+    {
+      "Version": "1.7.5",
+      "Date": "2026-12-03",
+      "Changes": [
+        "Autoupdates über GitHub hinzugefügt."
+      ]
+    },
     {
       "Version": "1.7.4",
       "Date": "2026-12-03",

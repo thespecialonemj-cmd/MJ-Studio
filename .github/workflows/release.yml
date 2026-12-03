@@ -28,10 +28,14 @@ jobs:
           .\Build.ps1 -Version $version
           .\tests\Release.Tests.ps1
           .\tests\AutoUpdate.Tests.ps1
+          $notes=Get-Content -LiteralPath 'src/ReleaseNotes.json' -Raw -Encoding UTF8 | ConvertFrom-Json
+          $notes.Releases[0].Changes | ForEach-Object { '- '+$_ } | Set-Content -LiteralPath 'output/release-notes.md' -Encoding UTF8
       - uses: actions/upload-artifact@v4
         with:
           name: game-manager-release
-          path: output/Release-*.zip
+          path: |
+            output/Release-*.zip
+            output/release-notes.md
           if-no-files-found: error
 
   publish:
@@ -57,11 +61,13 @@ jobs:
           $version=$Matches[1]
           $archive=Join-Path (Get-Location) ('output/Release-'+$version+'.zip')
           if (!(Test-Path -LiteralPath $archive -PathType Leaf)) { throw 'Verified package missing' }
+          $notesFile=Join-Path (Get-Location) 'output/release-notes.md'
+          if (!(Test-Path -LiteralPath $notesFile -PathType Leaf)) { throw 'Release notes missing' }
           $existing=gh release view $tag --json isDraft 2>$null
           if ($LASTEXITCODE -eq 0) {
             if (!(($existing | ConvertFrom-Json).isDraft)) { throw 'This tag already has a published release.' }
           } else {
-            gh release create $tag --verify-tag --draft --title "Game Manager $version"
+            gh release create $tag --verify-tag --draft --title "Game Manager $version" --notes-file $notesFile
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
           gh release upload $tag $archive --clobber
