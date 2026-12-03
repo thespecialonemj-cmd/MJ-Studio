@@ -6,7 +6,7 @@
    <StackPanel x:Name="ActiveStancePanel" Grid.Column="2" HorizontalAlignment="Right" Margin="16,0,0,0"><TextBlock Text="AKTIVE HALTUNG" Foreground="#92A4BD" FontSize="11"/><TextBlock x:Name="ActiveStance" Text="Stehen" FontSize="23" FontWeight="SemiBold" Foreground="#60CDFF"/><CheckBox x:Name="HotkeysEnabled" Content="Globale Haltungstasten aktiv" Foreground="White" IsChecked="True" Margin="0,8,8,0"/><StackPanel Orientation="Horizontal" Margin="0,4,0,0"><CheckBox x:Name="WeaponOverlayEnabled" Content="Mini-Overlay im Spiel" Foreground="White" Margin="0,0,4,0" VerticalAlignment="Center" ToolTip="Zeigt das aktive Waffenprofil und die Haltung oben rechts im Spielfenster."/><Button x:Name="WeaponOverlaySettings" Style="{DynamicResource CompactIconButton}" ToolTip="Overlay-Position einstellen" AutomationProperties.Name="Overlay-Position einstellen"><Path Data="{DynamicResource ButtonIcon.Settings}" Width="15" Height="15" Stretch="Uniform" Stroke="#E7EDF7" StrokeThickness="1.4" StrokeLineJoin="Round"/></Button></StackPanel>
     <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
      <CheckBox x:Name="RecoilOverlayEnabled" Content="Recoil-Overlay im Spiel" Foreground="White" Margin="0,0,4,0" VerticalAlignment="Center"/>
-     <Button x:Name="RecoilOverlaySettings" Style="{DynamicResource CompactIconButton}" ToolTip="Recoil-Overlay einstellen · Position, Zeit und Hotkey" AutomationProperties.Name="Recoil-Overlay einstellen">
+     <Button x:Name="RecoilOverlaySettings" Style="{DynamicResource CompactIconButton}" ToolTip="Recoil-Overlay einstellen · Position und Zeit" AutomationProperties.Name="Recoil-Overlay einstellen">
       <Path Data="{DynamicResource ButtonIcon.Settings}" Width="15" Height="15" Stretch="Uniform" Stroke="#E7EDF7" StrokeThickness="1.4" StrokeLineJoin="Round"/>
      </Button>
     </StackPanel>
@@ -286,6 +286,74 @@
      <ScrollViewer x:Name="HotkeysScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel Margin="22" MaxWidth="1120">
       <TextBlock Text="Hotkeys" FontSize="23" FontWeight="SemiBold"/>
       <TextBlock Text="Globale Zuordnungen · aktiv im Vordergrundprozess des ausgewählten Spiels" Foreground="#A4B4C9" Margin="0,5,0,14"/>
+      <Border Background="#1B2432" BorderBrush="#34455A" BorderThickness="1" CornerRadius="8" Margin="0,0,0,12">
+       <Border.Resources>
+        <Style x:Key="GlobalToggleState" TargetType="TextBlock">
+         <Setter Property="Text" Value="Aus"/>
+         <Setter Property="Foreground" Value="#A4B4C9"/>
+         <Setter Property="FontWeight" Value="SemiBold"/>
+         <Setter Property="VerticalAlignment" Value="Center"/>
+         <Style.Triggers>
+          <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="True">
+           <Setter Property="Text" Value="Ein"/>
+           <Setter Property="Foreground" Value="#A9EFD9"/>
+          </DataTrigger>
+         </Style.Triggers>
+        </Style>
+       </Border.Resources>
+       <StackPanel>
+        <Border Style="{DynamicResource CompactSectionHeading}" CornerRadius="7,7,0,0">
+         <TextBlock Text="Globale Hotkeys" FontSize="15" FontWeight="SemiBold"/>
+        </Border>
+       <DockPanel Margin="12,5,12,6">
+        <WrapPanel DockPanel.Dock="Right" HorizontalAlignment="Right">
+         <Button x:Name="CaptureMouseOutputToggleKey" CommandParameter="Capture" Content="Aufnehmen" AutomationProperties.Name="Mausausgabe aktiv – Hotkey aufnehmen"/>
+         <Button x:Name="RemoveMouseOutputToggleKey" CommandParameter="Delete" Content="Hotkey entfernen" AutomationProperties.Name="Mausausgabe aktiv – Hotkey entfernen"/>
+        </WrapPanel>
+        <WrapPanel VerticalAlignment="Center">
+         <TextBlock Text="Mausausgabe aktiv" MinWidth="205" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,10,0"/>
+         <Border Style="{DynamicResource CompactKeycap}" Margin="0,0,10,0"><TextBlock x:Name="MouseOutputToggleKeyLabel" FontWeight="SemiBold"/></Border>
+         <TextBlock Style="{StaticResource GlobalToggleState}" Tag="{Binding IsChecked, ElementName=RecoilEnabled}"/>
+        </WrapPanel>
+       </DockPanel>
+       <Border BorderBrush="#304158" BorderThickness="0,1,0,0" Margin="12,0"/>
+       <DockPanel Margin="12,5,12,6">
+        <WrapPanel DockPanel.Dock="Right" HorizontalAlignment="Right">
+         <Button x:Name="CaptureStanceToggleKey" CommandParameter="Capture" Content="Aufnehmen" AutomationProperties.Name="Globale Haltungstasten aktiv – Hotkey aufnehmen"/>
+         <Button x:Name="RemoveStanceToggleKey" CommandParameter="Delete" Content="Hotkey entfernen" AutomationProperties.Name="Globale Haltungstasten aktiv – Hotkey entfernen"/>
+        </WrapPanel>
+        <WrapPanel VerticalAlignment="Center">
+         <TextBlock Text="Globale Haltungstasten aktiv" MinWidth="205" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,10,0"/>
+         <Border Style="{DynamicResource CompactKeycap}" Margin="0,0,10,0"><TextBlock x:Name="StanceToggleKeyLabel" FontWeight="SemiBold"/></Border>
+         <TextBlock Style="{StaticResource GlobalToggleState}" Tag="{Binding IsChecked, ElementName=HotkeysEnabled}"/>
+        </WrapPanel>
+       </DockPanel>
+       <Border BorderBrush="#304158" BorderThickness="0,1,0,0" Margin="12,0"/>
+       <DockPanel Margin="12,5,12,6">
+        <WrapPanel DockPanel.Dock="Right" HorizontalAlignment="Right">
+         <Button x:Name="CaptureMiniOverlayToggleKey" CommandParameter="Capture" Content="Aufnehmen" AutomationProperties.Name="Mini-Overlay im Spiel aktiv – Hotkey aufnehmen"/>
+         <Button x:Name="RemoveMiniOverlayToggleKey" CommandParameter="Delete" Content="Hotkey entfernen" AutomationProperties.Name="Mini-Overlay im Spiel aktiv – Hotkey entfernen"/>
+        </WrapPanel>
+        <WrapPanel VerticalAlignment="Center">
+         <TextBlock Text="Mini-Overlay im Spiel aktiv" MinWidth="205" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,10,0"/>
+         <Border Style="{DynamicResource CompactKeycap}" Margin="0,0,10,0"><TextBlock x:Name="MiniOverlayToggleKeyLabel" FontWeight="SemiBold"/></Border>
+         <TextBlock Style="{StaticResource GlobalToggleState}" Tag="{Binding IsChecked, ElementName=WeaponOverlayEnabled}"/>
+        </WrapPanel>
+       </DockPanel>
+       <Border BorderBrush="#304158" BorderThickness="0,1,0,0" Margin="12,0"/>
+       <DockPanel Margin="12,5,12,6">
+        <WrapPanel DockPanel.Dock="Right" HorizontalAlignment="Right">
+         <Button x:Name="CaptureRecoilOverlayToggleKey" CommandParameter="Capture" Content="Aufnehmen" AutomationProperties.Name="Recoil-Overlay im Spiel aktiv – Hotkey aufnehmen"/>
+         <Button x:Name="RemoveRecoilOverlayToggleKey" CommandParameter="Delete" Content="Hotkey entfernen" AutomationProperties.Name="Recoil-Overlay im Spiel aktiv – Hotkey entfernen"/>
+        </WrapPanel>
+        <WrapPanel VerticalAlignment="Center">
+         <TextBlock Text="Recoil-Overlay im Spiel aktiv" MinWidth="205" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,10,0"/>
+         <Border Style="{DynamicResource CompactKeycap}" Margin="0,0,10,0"><TextBlock x:Name="RecoilOverlayToggleKeyLabel" FontWeight="SemiBold"/></Border>
+         <TextBlock Style="{StaticResource GlobalToggleState}" Tag="{Binding IsChecked, ElementName=RecoilOverlayEnabled}"/>
+        </WrapPanel>
+       </DockPanel>
+       </StackPanel>
+      </Border>
       <Border Background="#1B2432" BorderBrush="#34455A" BorderThickness="1" CornerRadius="8"><StackPanel>
        <Border Style="{DynamicResource CompactSectionHeading}" CornerRadius="7,7,0,0">
         <StackPanel Orientation="Horizontal">

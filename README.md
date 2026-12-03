@@ -8,6 +8,8 @@ Lade das aktuelle ZIP unter [GitHub Releases](https://github.com/thespecialonemj
 
 Game Manager prüft beim Start auf neuere GitHub-Releases. Vor der Installation zeigt die Anwendung die verfügbare Version an und fragt nach einer Bestätigung. Bei Abbrechen bleibt Game Manager geöffnet. Über das Changelog kannst du die Update-Suche erneut starten. Der Updater sichert die vorhandene Installation vor dem Austausch der Programmdateien unter UpdateBackups und ergänzt fehlende Einstellungen. Bei einer älteren Installation ohne automatische Updates kannst du einmalig Updater.exe aus dem separat entpackten ZIP verwenden.
 
+Unter **Hotkeys → Globale Hotkeys** lassen sich Mausausgabe, globale Haltungstasten, Mini-Overlay und Recoil-Overlay per Taste oder Maustaste umschalten. Die Hotkeys steuern die jeweiligen Kontrollkästchen direkt. Sie wirken im Vordergrundprozess des ausgewählten Spiels, wenn dort Recoil aktiviert ist.
+
 ## Versionierung und Changelog
 
 Ein Klick auf das MJ-Logo links oben öffnet das Changelog mit installierter Version, Veröffentlichungsdatum und Änderungen. Über **Updates** lässt sich dort auch manuell nach Updates suchen. Das Logo lässt sich auch mit Tab und Enter bedienen.

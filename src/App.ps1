@@ -247,6 +247,7 @@ foreach ($i in 1..12) { $script:keyMap["F$i"] = 111+$i }
 Initialize-CaptureKeys
 $script:stanceKeyAliases=New-StanceKeyAliases
 . (Join-Path $PSScriptRoot 'Autoclicker.ps1')
+. (Join-Path $PSScriptRoot 'GlobalToggleHotkeys.ps1')
 function New-Profile([string]$name) {
  return [pscustomobject]@{ Id=[guid]::NewGuid().ToString(); Name=$name; CalibrationId=''; GameId=''; Standing=@([pscustomobject]@{ Speed=5.0; Angle=180.0; DurationMs=1000.0 }); Crouching=@([pscustomobject]@{ Speed=3.0; Angle=180.0; DurationMs=1000.0 }) }
 }
@@ -735,8 +736,16 @@ function Invoke-GameManagerTick {
   if ($gameUsesRecoil -and $ProfilesTab.IsSelected -and $CalibrationTab.IsSelected -and $pressed[119] -and !$typing -and !$script:capturingHotkey) {
    Toggle-Measurement
   }
-  if ($gameUsesRecoil -and $gameActive -and $HotkeysEnabled.IsChecked -and $pressed.Count) {
-   Update-StanceHotkeys $pressed $typing ([MouseNative]::IsButtonHeld(2) -or ($currentInputs -contains 2))
+  if ($gameUsesRecoil -and $gameActive -and $inputEvents.Count) {
+   $togglePressed=$pressed
+   if ($inputEvents -contains [MouseNative]::ShiftPressedWhileAiming) {
+    $togglePressed=$pressed.Clone()
+    $togglePressed[16]=$true
+   }
+   if ($togglePressed.Count) { Update-GlobalToggleHotkeys $togglePressed }
+   if ($HotkeysEnabled.IsChecked -and $pressed.Count) {
+    Update-StanceHotkeys $pressed $typing ([MouseNative]::IsButtonHeld(2) -or ($currentInputs -contains 2))
+   }
   }
   $now=[Diagnostics.Stopwatch]::GetTimestamp()*1000.0/[Diagnostics.Stopwatch]::Frequency
   $foreground=[MouseNative]::GetForegroundWindow()
@@ -759,9 +768,8 @@ function Invoke-GameManagerTick {
   if ($gameUsesRecoil -and $script:state.WeaponOverlayEnabled) {
    Update-WeaponOverlay $gameActive $foreground $now
   }
-  if ($gameUsesRecoil -and ($script:state.RecoilOverlayEnabled -or
-      ($gameActive -and $pressed.Count -and $pressed[[int]$script:keyMap[$script:state.RecoilOverlayToggleKey]]))) {
-   Update-RecoilOverlay $gameActive $foreground $now $pressed
+  if ($gameUsesRecoil -and $script:state.RecoilOverlayEnabled) {
+   Update-RecoilOverlay $gameActive $foreground $now
   }
  } catch {
   $failure=$_.Exception.Message
@@ -787,6 +795,7 @@ Initialize-Autoclicker
 Initialize-AnalogMovement
 Initialize-WeaponOverlay
 Initialize-RecoilOverlay
+Initialize-GlobalToggleHotkeys
 Initialize-Crosshair
 Initialize-ScopeUI
 $script:keyboardLabelLanguageChanged=[Windows.Input.InputLanguageEventHandler]{
@@ -802,6 +811,7 @@ $script:keyboardLabelLanguageChanged=[Windows.Input.InputLanguageEventHandler]{
  $StandingKeycaps.ItemsSource=@(Get-StanceKeycapLabels $StandingKeys.Text)
  $CrouchingKeycaps.ItemsSource=@(Get-StanceKeycapLabels $CrouchingKeys.Text)
  Refresh-AutoclickerKey
+ Refresh-GlobalToggleHotkeys
  Refresh-CrosshairHotkey
  Refresh-AnalogSneakKeys
 }

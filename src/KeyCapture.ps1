@@ -63,7 +63,7 @@ function Test-CaptureCandidate($draft,[string]$key) {
  if($draft.Mode -eq 'Global') { $null=Get-CapturedStanceKeys $draft.Stance $key; return }
  if($draft.Mode -eq 'Autoclicker') { Test-AutoclickerKey $key; return }
  if($draft.Mode -eq 'AnalogMovement') { Test-AnalogSneakKey $key; return }
- if($draft.Mode -in @('ScopeSwitch','Crosshair','RecoilOverlay')) { return }
+ if($draft.Mode -in @('ScopeSwitch','Crosshair','GlobalToggle')) { return }
  if($draft.Mode -ne 'Mapping' -or $draft.Field -notin @('Input','Output')) { throw 'Ungültige Aufnahme.' }
  $scopeRows=if(Test-GlobalMappingRow $draft.Row){$script:globalMappingRows}else{$script:mappingRows}
  $rows=@(foreach($row in $scopeRows) {
@@ -81,6 +81,7 @@ function Set-CaptureCandidate($dialog,[int]$code) {
   Test-CaptureCandidate $draft $key
   if($draft.Mode -eq 'Global') { Add-CapturedHotkey $draft.Stance $key }
   elseif($draft.Mode -eq 'Autoclicker') { Set-AutoclickerKey $key }
+  elseif($draft.Mode -eq 'GlobalToggle') { Set-GlobalToggleHotkey $draft.Field $key }
   elseif($draft.Mode -eq 'AnalogMovement') { Add-AnalogSneakKey $key }
   elseif($draft.Mode -eq 'Crosshair') { Set-CrosshairHideKey $key }
   elseif($draft.Mode -eq 'Mapping') { Set-CapturedMapping $draft.Row $draft.Field $key }
@@ -113,7 +114,7 @@ function New-KeyCaptureWindow($draft) {
  $dialog.Tag=$draft
  $dialog.FindName('CaptureTitle').Text=if($draft.Mode -eq 'Global') { 'Hotkey hinzufügen · '+$(if($draft.Stance -eq 'Standing') {'Stehen'} else {'Knien'}) } elseif($draft.Mode -eq 'Autoclicker') { 'Autoclicker · Hotkey aufnehmen' } elseif($draft.Mode -eq 'AnalogMovement') { 'Schleichtaste aufnehmen' } elseif($draft.Mode -eq 'ScopeSwitch') { 'Scope-Wechsel aufnehmen' } elseif($draft.Mode -eq 'Crosshair') { 'Crosshair · Hotkey aufnehmen' } else { 'Mapping · '+$(if($draft.Field -eq 'Input') {'Eingabe'} else {'Ausgabe'}) }
  $timer=[Windows.Threading.DispatcherTimer]::new();$timer.Interval=[TimeSpan]::FromMilliseconds(50);$draft.Timer=$timer
- if($draft.Mode -eq 'RecoilOverlay') { $dialog.FindName('CaptureTitle').Text='Recoil-Overlay · Hotkey aufnehmen' }
+ if($draft.Mode -eq 'GlobalToggle') { $dialog.FindName('CaptureTitle').Text=$script:globalToggleHotkeys[$draft.Field].Title+' · Hotkey aufnehmen' }
  $timer.Add_Tick({
   if($dialog.Tag.Recording -and !$dialog.Tag.Armed -and @([MouseNative]::CurrentInputs()).Count -eq 0) {
    $dialog.Tag.Armed=$true

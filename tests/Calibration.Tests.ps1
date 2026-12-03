@@ -43,6 +43,7 @@ try {
  $fixture=[pscustomobject]@{Version=3;StandingKeys=@('Space');CrouchingKeys=@('C');ActiveId='one';Profiles=@(
   [pscustomobject]@{Id='one';Name='M4';CalibrationId='shared';Standing=$rows;Crouching=$rows},
   [pscustomobject]@{Id='two';Name='AK';CalibrationId='shared';Standing=$rows;Crouching=$rows})}
+ $fixture | Add-Member RecoilOverlayToggleKey 'F11'
  $fixture | Add-Member Analog ([pscustomobject]@{Enabled=$true;Controller=0;ToleranceDegrees=22;SneakKey='Ctrl'})
  $fixture | Add-Member AnalogMovement ([pscustomobject]@{Enabled=$false;ControllerSlot=0;ToleranceDegrees=15;SneakKeys=@()})
  $fixture | Add-Member ControllerHiding ([pscustomobject]@{SelectedDevice='old-device';OwnedPaths=@()})
@@ -59,6 +60,7 @@ try {
   $game=Current-Game
   $savedRecoil=$game.UseRecoil
   $savedOverlay=$state.WeaponOverlayEnabled
+  $savedRecoilOverlay=$state.RecoilOverlayEnabled
   $originalStatus=$Status.Text
   $called=[Collections.Generic.List[string]]::new()
   function Update-Recoil { $called.Add('recoil') }
@@ -72,23 +74,60 @@ try {
   function Update-MappingContext { $called.Add('mappings') }
   try {
    $game.UseRecoil=$false
-   [MouseNative]::TrackButton(121,$true)
+   [MouseNative]::TrackButton(122,$true)
    Invoke-GameManagerTick
    Assert ($called.Count -eq 0 -and $Status.Text -eq $originalStatus) 'disabled features are skipped at the runtime dispatcher even with an input event'
-   [MouseNative]::TrackButton(121,$false)
+   [MouseNative]::TrackButton(122,$false)
    $game.UseRecoil=$true
    $state.WeaponOverlayEnabled=$false
-   [MouseNative]::TrackButton(121,$true)
+   [MouseNative]::TrackButton(122,$true)
    Invoke-GameManagerTick
    Assert (($called -join ',') -eq 'stance,recoil,recoil overlay') 'active recoil and stance run, and the assigned hotkey still reaches the disabled overlay'
   } finally {
-   [MouseNative]::TrackButton(121,$false)
+   [MouseNative]::TrackButton(122,$false)
+   $RecoilOverlayEnabled.IsChecked=$savedRecoilOverlay
    $game.UseRecoil=$savedRecoil
    $state.WeaponOverlayEnabled=$savedOverlay
   }
  }
  Assert (![RecoilStudio.GameProcess]::PathsMatch('','C:\Games\game.exe')) 'unconfigured process cannot enable output'
  Assert ([RecoilStudio.GameProcess]::PathsMatch('C:\Games\GAME.exe','c:\games\game.exe') -and ![RecoilStudio.GameProcess]::PathsMatch('C:\Games\game.exe','C:\Other\game.exe')) 'process matching uses full case-insensitive executable path rather than just file name'
+ Assert ($state.RecoilOverlayToggleKey -eq 'F11' -and $RecoilOverlayToggleKeyLabel.Text -eq 'F11') 'existing overlay binding is shown in its new location'
+ & {
+  $cases=@(
+   @{Setting='MouseOutputToggleKey'; Key='F2'; Code=113; CheckBox=$RecoilEnabled}
+   @{Setting='StanceHotkeysToggleKey'; Key='F3'; Code=114; CheckBox=$HotkeysEnabled}
+   @{Setting='WeaponOverlayToggleKey'; Key='MouseX2'; Code=6; CheckBox=$WeaponOverlayEnabled}
+   @{Setting='RecoilOverlayToggleKey'; Key='F11'; Code=122; CheckBox=$RecoilOverlayEnabled}
+  )
+  function Update-Recoil {}
+  function Update-WeaponOverlay {}
+  function Update-RecoilOverlay {}
+  foreach ($case in $cases) {
+   $before=$case.CheckBox.IsChecked
+   $code=$case.Code
+   Set-GlobalToggleHotkey $case.Setting $case.Key
+   try {
+    [MouseNative]::TrackButton($code,$true)
+    Invoke-GameManagerTick
+    Assert ($case.CheckBox.IsChecked -ne $before) ($case.Setting+' toggles the existing checkbox')
+    [MouseNative]::TrackButton($code,$true)
+    Invoke-GameManagerTick
+    Assert ($case.CheckBox.IsChecked -ne $before) ($case.Setting+' does not retrigger while held')
+    [MouseNative]::TrackButton($code,$false)
+    [MouseNative]::TrackButton($code,$true)
+    Invoke-GameManagerTick
+    Assert ($case.CheckBox.IsChecked -eq $before) ($case.Setting+' toggles back on the next press')
+   } finally { [MouseNative]::TrackButton($code,$false); $case.CheckBox.IsChecked=$before }
+  }
+  Assert ($RecoilStatus.Text -like 'Bereit*' -and $state.WeaponOverlayEnabled -and !$state.RecoilOverlayEnabled) 'toggle hotkeys use the normal checkbox handlers'
+  Assert-Throws { Set-GlobalToggleHotkey 'MouseOutputToggleKey' 'F8' } 'reserved calibration key cannot be assigned'
+  Click $RemoveMouseOutputToggleKey
+  Assert (!$state.MouseOutputToggleKey -and !$RemoveMouseOutputToggleKey.IsEnabled) 'removing a hotkey clears the persisted assignment and updates the row'
+  Click $RemoveRecoilOverlayToggleKey
+  Assert ($state.RecoilOverlayToggleKey -eq '' -and !$RemoveRecoilOverlayToggleKey.IsEnabled) 'the moved recoil overlay hotkey can be removed'
+  Set-GlobalToggleHotkey 'RecoilOverlayToggleKey' 'F11'
+ }
  Assert ($WeaponOverlayEnabled.IsChecked -and $state.WeaponOverlayEnabled) 'test build enables weapon overlay by default'
  Assert ($state.WeaponOverlayPosition.X -eq 1.0 -and $state.WeaponOverlayPosition.Y -eq 0.0) 'existing configuration defaults to the top right'
  $positionEditor=New-OverlayPositionDialog
@@ -122,6 +161,7 @@ try {
  } finally { $positionEditor.Close() }
  Assert (!$RecoilOverlayEnabled.IsChecked -and !$positionEditor.FindName('OverlayShowRecoilSpeed')) 'live recoil is opt-in and separate from the mini overlay'
  $recoilEditor=New-OverlayPositionDialog -Recoil
+ Assert (!$recoilEditor.FindName('RecoilOverlayCapture')) 'recoil overlay position dialog no longer contains the hotkey recorder'
  try {
   $draft=$recoilEditor.Tag
   Move-OverlayPositionPreview $draft 100 100
@@ -247,7 +287,8 @@ try {
    $script:recoilRun.Speed=0
    Update-RecoilOverlay $true $fixtureHandle 21
    Assert ($script:recoilOverlay.Window.Left -gt $oldLeft -and $script:recoilOverlay.Speed.Text -eq '0 °/s') 'saved position moves the live overlay and pause displays zero'
-   Set-RecoilOverlayPosition $state.RecoilOverlayPosition $true 'MouseX1'
+   Set-RecoilOverlayPosition $state.RecoilOverlayPosition $true
+   Set-GlobalToggleHotkey 'RecoilOverlayToggleKey' 'MouseX1'
    Update-RecoilOverlay $true $fixtureHandle 22
    Assert ($script:recoilOverlay.Time.Visibility -eq 'Visible' -and $script:recoilOverlay.Time.Text -eq 'Zeit: 14 ms') 'timer uses elapsed milliseconds from the actual run start'
    $saved=Get-Content -LiteralPath $storage -Raw -Encoding UTF8 | ConvertFrom-Json
@@ -256,13 +297,18 @@ try {
    Update-RecoilOverlay $true $fixtureHandle 23
    Update-RecoilOverlay $true $fixtureHandle 200
    Assert ($script:recoilOverlay.Window.IsVisible -and $script:recoilOverlay.Point.Text -eq 'Punkt 2' -and $script:recoilOverlay.Speed.Text -eq '0 °/s' -and $script:recoilOverlay.Time.Text -eq 'Zeit: 15 ms') 'point, speed and timer remain frozen after playback'
-   Update-RecoilOverlay $true $fixtureHandle 201 @{5=$true}
+   Update-GlobalToggleHotkeys @{5=$true}
    Update-RecoilOverlay $true $fixtureHandle 202
    $saved=Get-Content -LiteralPath $storage -Raw -Encoding UTF8 | ConvertFrom-Json
    Assert (!$RecoilOverlayEnabled.IsChecked -and !$saved.RecoilOverlayEnabled -and !$script:recoilOverlay.Window.IsVisible) 'hotkey unchecks and saves the overlay checkbox'
-   Update-RecoilOverlay $false $fixtureHandle 203 @{5=$true}
+   $script:testGameForeground=$false
+   try {
+    [MouseNative]::TrackButton(5,$true)
+    Invoke-GameManagerTick
+   } finally { [MouseNative]::TrackButton(5,$false); $script:testGameForeground=$true }
    Assert (!$RecoilOverlayEnabled.IsChecked) 'hotkey outside the game does not change the checkbox'
-   Update-RecoilOverlay $true $fixtureHandle 204 @{5=$true}
+   Update-GlobalToggleHotkeys @{5=$true}
+   Update-RecoilOverlay $true $fixtureHandle 204
    $saved=Get-Content -LiteralPath $storage -Raw -Encoding UTF8 | ConvertFrom-Json
    Assert ($RecoilOverlayEnabled.IsChecked -and $saved.RecoilOverlayEnabled -and $script:recoilOverlay.Window.IsVisible -and $script:recoilOverlay.Time.Text -eq 'Zeit: 15 ms') 'hotkey re-enables from unchecked and restores the last result'
    $script:recoilRun=[pscustomobject]@{Foreground=$fixtureHandle;Point=1;Speed=20;Start=205}
@@ -1636,10 +1682,10 @@ try {
    Assert ($key -eq 'F9' -and $script:captureAutoClosed -and 'F9' -in $state.AnalogMovement.SneakKeys -and 'Ctrl' -in $state.AnalogMovement.SneakKeys) 'analog capture adds the pressed key without replacing another assigned key'
    $scopeKey=Show-KeyCapture 'ScopeSwitch'
    Assert ($scopeKey -eq 'F9' -and $script:captureAutoClosed) 'scope recording accepts a physical key and closes immediately'
-   $previousOverlayKey=$state.RecoilOverlayToggleKey
    $script:testCaptureMouse=$true
-   $key=Show-KeyCapture 'RecoilOverlay'
-   Assert ($key -eq 'MouseMiddle' -and $script:captureAutoClosed -and $state.RecoilOverlayToggleKey -eq $previousOverlayKey) 'recoil overlay captures a mouse hotkey without saving before dialog confirmation'
+   Click $CaptureRecoilOverlayToggleKey
+   $saved=Get-Content $storage -Raw -Encoding UTF8 | ConvertFrom-Json
+   Assert ($script:captureAutoClosed -and $saved.RecoilOverlayToggleKey -eq 'MouseMiddle') 'new recoil overlay row records and saves a mouse hotkey'
    $script:testCaptureMouse=$false
    $originalSaveState=(Get-Item Function:Save-State).ScriptBlock
    try {

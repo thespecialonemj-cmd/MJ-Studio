@@ -31,7 +31,7 @@ try {
   'App.ps1','App.ico','TitleBar.ico','BrandLogo.png','MainWindow.xaml','Fluent.xaml',
   'AnalogMovement.ps1','AutoUpdateHandoff.ps1','AutoUpdateUI.ps1','Autoclicker.ps1',
   'Calibration.ps1','Changelog.ps1','Crosshair.ps1','CurveEditor.ps1','CurveView.ps1',
-  'GameEditor.ps1','Games.ps1','GitHubUpdate.ps1','GitHubUpdateFeed.json','GlobalMappings.ps1',
+  'GameEditor.ps1','Games.ps1','GitHubUpdate.ps1','GitHubUpdateFeed.json','GlobalMappings.ps1','GlobalToggleHotkeys.ps1',
   'IconStorage.ps1','KeyCapture.ps1','Mapping.ps1','MappingSettings.ps1','ProcessIcon.ps1',
   'ProfileScrolling.ps1','Randomization.ps1','Recoil.ps1','ReleaseNotes.json','Scope.ps1',
   'StanceEditors.ps1','StateCleanup.ps1','StateStorage.ps1','Update.ps1','WeaponOverlay.ps1',

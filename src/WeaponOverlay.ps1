@@ -69,23 +69,16 @@ function Initialize-RecoilOverlay {
  $script:state | Add-Member -NotePropertyName RecoilOverlayPosition -NotePropertyValue $position -Force
  $timerEnabled=$script:state.RecoilOverlayTimerEnabled -eq $true
  $script:state | Add-Member -NotePropertyName RecoilOverlayTimerEnabled -NotePropertyValue $timerEnabled -Force
- $key=[string]$script:state.RecoilOverlayToggleKey
- if (!$script:keyMap.ContainsKey($key) -or $script:keyMap[$key] -eq 119) { $key='F10' }
- $script:state | Add-Member -NotePropertyName RecoilOverlayToggleKey -NotePropertyValue $key -Force
  $RecoilOverlayEnabled.IsChecked=[bool]$script:state.RecoilOverlayEnabled
  $RecoilOverlayEnabled.Add_Checked({ try { Set-RecoilOverlayEnabled $true } catch { Notify-Error $_ } })
  $RecoilOverlayEnabled.Add_Unchecked({ try { Set-RecoilOverlayEnabled $false } catch { Notify-Error $_ } })
  $RecoilOverlaySettings.Add_Click({ try { Show-OverlayPositionDialog -Recoil } catch { Notify-Error $_ } })
 }
 
-function Update-RecoilOverlay([bool]$gameActive,[IntPtr]$foreground,[double]$now,$pressed=@{}) {
+function Update-RecoilOverlay([bool]$gameActive,[IntPtr]$foreground,[double]$now) {
  if (!$gameActive -or $foreground -eq [IntPtr]::Zero -or !(Test-GameRecoilEnabled (Current-Game))) {
   Hide-RecoilOverlay
   return
- }
- $keyCode=[int]$script:keyMap[$script:state.RecoilOverlayToggleKey]
- if (!$script:capturingHotkey -and $pressed[$keyCode]) {
-  $RecoilOverlayEnabled.IsChecked=!$RecoilOverlayEnabled.IsChecked
  }
  if (!$script:state.RecoilOverlayEnabled -or $script:recoilOverlayFailed) { Hide-RecoilOverlay; return }
  try {
@@ -275,17 +268,14 @@ function Set-WeaponOverlayPosition($position,[double]$transparency=$script:state
  }
  $script:weaponOverlayPositionAt=0.0
 }
-function Set-RecoilOverlayPosition($position,[bool]$timerEnabled=$script:state.RecoilOverlayTimerEnabled,[string]$toggleKey=$script:state.RecoilOverlayToggleKey) {
+function Set-RecoilOverlayPosition($position,[bool]$timerEnabled=$script:state.RecoilOverlayTimerEnabled) {
  $previous=$script:state.RecoilOverlayPosition
  $previousTimer=$script:state.RecoilOverlayTimerEnabled
- $previousKey=$script:state.RecoilOverlayToggleKey
  $script:state.RecoilOverlayPosition=Get-WeaponOverlayPosition $position 1
  $script:state.RecoilOverlayTimerEnabled=$timerEnabled
- $script:state.RecoilOverlayToggleKey=$toggleKey
  try { Save-State } catch {
   $script:state.RecoilOverlayPosition=$previous
   $script:state.RecoilOverlayTimerEnabled=$previousTimer
-  $script:state.RecoilOverlayToggleKey=$previousKey
   throw
  }
  $script:recoilOverlayPositionAt=0.0
@@ -383,10 +373,6 @@ function New-OverlayPositionDialog([switch]$Recoil) {
   </StackPanel>
   <StackPanel x:Name="RecoilOverlayOptions" Visibility="Collapsed" Margin="0,10,0,0">
    <CheckBox x:Name="RecoilTimerOption" Content="Zeit stoppen" ToolTip="Zeigt die Laufzeit der aktuellen Recoil-Ausgabe in Millisekunden."/>
-   <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-    <TextBlock Text="Ein-/Ausblenden" VerticalAlignment="Center" Margin="0,0,8,0"/>
-    <Button x:Name="RecoilOverlayCapture" CommandParameter="Capture" ToolTip="Taste oder Maustaste für das Ein- und Ausblenden im Spiel aufnehmen."/>
-   </StackPanel>
   </StackPanel>
   <TextBlock x:Name="OverlayPositionError" Foreground="#F4C77D" TextWrapping="Wrap" Margin="0,6,0,0"/>
   <DockPanel Margin="0,12,0,0" LastChildFill="False">
@@ -410,19 +396,6 @@ function New-OverlayPositionDialog([switch]$Recoil) {
   $dialog.FindName('ResetOverlayPosition').Content='Unten rechts'
   $dialog.FindName('RecoilOverlayOptions').Visibility='Visible'
   $dialog.FindName('RecoilTimerOption').IsChecked=$script:state.RecoilOverlayTimerEnabled
-  $capture=$dialog.FindName('RecoilOverlayCapture')
-  $capture.Content=(Get-KeyDisplayName $script:state.RecoilOverlayToggleKey) + ' ändern …'
-  $capture.Add_Click({
-   param($sender,$eventArgs)
-   $editor=[Windows.Window]::GetWindow($sender)
-   try {
-    $key=Show-KeyCapture 'RecoilOverlay' -owner $editor
-    if ($key) {
-     $editor.Tag.ToggleKey=$key
-     $sender.Content=(Get-KeyDisplayName $key) + ' ändern …'
-    }
-   } catch { Notify-Error $_ }
-  })
  }
  $inset=8.0
  $draft=[pscustomobject]@{
@@ -432,7 +405,6 @@ function New-OverlayPositionDialog([switch]$Recoil) {
   WeaponName=if ($Recoil) { 'Punkt 1' } elseif ($script:state.ActiveId) { Get-OverlayWeaponName } else { 'Profilname' }
   StanceName=if ($Recoil) { '12,3 °/s' } else { $ActiveStance.Text }
   DefaultY=if ($Recoil) { 1.0 } else { 0.0 }
-  ToggleKey=$script:state.RecoilOverlayToggleKey
   Horizontal=$dialog.FindName('OverlayPositionX')
   Vertical=$dialog.FindName('OverlayPositionY')
   TransparencyInput=$dialog.FindName('OverlayTransparencyInput')
@@ -492,7 +464,7 @@ function Show-OverlayPositionDialog([switch]$Recoil) {
  $dialog=New-OverlayPositionDialog -Recoil:$Recoil
  if ($window.IsVisible) { $dialog.Owner=$window }
  if ($dialog.ShowDialog()) {
-  if ($Recoil) { Set-RecoilOverlayPosition $dialog.Tag ([bool]$dialog.FindName('RecoilTimerOption').IsChecked) $dialog.Tag.ToggleKey }
+  if ($Recoil) { Set-RecoilOverlayPosition $dialog.Tag ([bool]$dialog.FindName('RecoilTimerOption').IsChecked) }
   else { Set-WeaponOverlayPosition $dialog.Tag $dialog.Tag.Transparency }
  }
 }

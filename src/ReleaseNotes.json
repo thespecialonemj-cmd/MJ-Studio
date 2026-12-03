@@ -1,6 +1,14 @@
 ﻿{
-  "Version": "1.7.8",
+  "Version": "1.7.9",
   "Releases": [
+    {
+      "Version": "1.7.9",
+      "Date": "2026-12-03",
+      "Changes": [
+        "Unter Hotkeys gibt es den Bereich Globale Hotkeys. Dort lassen sich Tasten und Maustasten zum Umschalten der Kontrollkästchen für Mausausgabe, globale Haltungstasten und beide Spiel-Overlays aufnehmen.",
+        "Der vorhandene Hotkey für das Recoil-Overlay ist in den neuen Bereich umgezogen. Seine gespeicherte Belegung bleibt erhalten."
+      ]
+    },
     {
       "Version": "1.7.8",
       "Date": "2026-12-03",
