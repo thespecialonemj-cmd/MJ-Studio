@@ -1,6 +1,13 @@
 ﻿{
-  "Version": "1.7.10",
+  "Version": "1.7.11",
   "Releases": [
+    {
+      "Version": "1.7.11",
+      "Date": "2026-12-07",
+      "Changes": [
+        "Spielprofil-Mappings können jetzt Tastenkombinationen als Ausgabe auslösen. Über „Ausgabe → Aufnehmen“ lassen sich Kombinationen mit Strg, Umschalt oder Alt aufnehmen und im Spielprofil speichern."
+      ]
+    },
     {
       "Version": "1.7.10",
       "Date": "2026-12-03",
