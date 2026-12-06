@@ -9,8 +9,8 @@ function Test-GlobalMappingRow($row) {
 }
 function Get-EffectiveMappings($globalRows,$gameRows,[int]$globalMs,[int]$gameMs) {
  $result=@();$used=@{}
- foreach($scope in @([pscustomobject]@{Rows=$globalRows;Delay=$globalMs},[pscustomobject]@{Rows=$gameRows;Delay=$gameMs})){
-  foreach($row in (Read-MappingRows $scope.Rows)){
+ foreach($scope in @([pscustomobject]@{Rows=$globalRows;Delay=$globalMs;AllowCombinations=$false},[pscustomobject]@{Rows=$gameRows;Delay=$gameMs;AllowCombinations=$true})){
+  foreach($row in (Read-MappingRows $scope.Rows -AllowCombinations:$scope.AllowCombinations)){
    if(!$row.Enabled){continue}
    $code=$script:mappingKeyMap[$row.Input]
    if($used.ContainsKey($code)){continue}
@@ -26,7 +26,7 @@ function Refresh-GlobalMappings {
  try{
   Set-MappingRowEditor $GlobalMappingTable $null
   $script:globalMappingRows.Clear()
-  foreach($row in $script:state.GlobalMappings){$script:globalMappingRows.Add([pscustomobject]@{Input=$row.Input;Output=$row.Output;Enabled=[bool]$row.Enabled;HoldEnabled=[bool]$row.HoldEnabled})}
+  foreach($row in $script:state.GlobalMappings){$script:globalMappingRows.Add((New-MappingRow $row.Input $row.Output $row.Enabled $row.HoldEnabled))}
   $GlobalMappingHoldInput.Text=[string]$script:state.GlobalMappingHoldMs
   $script:globalMappingInvalid=$false
   $GlobalMappingStatus.Text='Globale Zuordnungen gelten für alle Spiele und Waffen.';$GlobalMappingStatus.Foreground='#92A4BD'
@@ -135,7 +135,7 @@ function Initialize-GlobalMappingUI {
  Connect-MappingTable $GlobalMappingTable
  $GlobalMappingHoldInput.Add_TextChanged({Try-SaveGlobalMapping})
  $AddGlobalMapping.Add_Click({
-  $item=[pscustomobject]@{Input='';Output='';Enabled=$true;HoldEnabled=$false}
+  $item=New-MappingRow '' '' $true $false
   $script:globalMappingRows.Add($item)
   Set-MappingRowEditor $GlobalMappingTable $item
   $GlobalMappingStatus.Text='Eingabe und Ausgabe für die globale Zuordnung auswählen.'

@@ -20,6 +20,8 @@ namespace RecoilStudio {
   readonly Dictionary<int,int> delays=new Dictionary<int,int>();
   sealed class Tap { public int Target; public long Until; }
   readonly List<Tap> taps=new List<Tap>();
+  const int ComboFlag=262144;
+  public static int CombinationOutput(int modifiers,int key){return ComboFlag|(modifiers<<8)|key;}
   int tapHoldMs;
   public bool HasRules { get { return rules.Count != 0; } }
   public bool HasActiveOutput { get { return held.Count>0 || pending.Count>0 || taps.Count>0; } }
@@ -38,7 +40,7 @@ namespace RecoilStudio {
    if(minimumTapMs<0 || minimumTapMs>1000)throw new ArgumentException("Invalid tap duration.");
    var next=new Dictionary<int,int>();
    for(int i=0;i<inputs.Length;i++) {
-    if(inputs[i]==outputs[i] || inputs[i]==119 || outputs[i]==119) throw new ArgumentException("Invalid mapping.");
+    if(inputs[i]==outputs[i] || inputs[i]==119 || outputs[i]==119 || ((outputs[i]&ComboFlag)!=0 && (outputs[i]&255)==119)) throw new ArgumentException("Invalid mapping.");
     if(durations[i]<0 || durations[i]>60000)throw new ArgumentException("Invalid delay.");
     next.Add(inputs[i],outputs[i]);
    }
@@ -59,12 +61,36 @@ namespace RecoilStudio {
    int count=references[target]-1;
    if(count==0){references.Remove(target);if(!physical.Contains(target))emit(target,false);}else references[target]=count;
   }
+  int[] CombinationKeys(int target){
+   var keys=new List<int>(4);
+   if((target&(2<<8))!=0)keys.Add(162);
+   if((target&(1<<8))!=0)keys.Add(160);
+   if((target&(4<<8))!=0)keys.Add(164);
+   keys.Add(target&255);
+   return keys.ToArray();
+  }
+  bool AcquireOutput(int target){
+   if((target&ComboFlag)==0)return Acquire(target);
+   int[] keys=CombinationKeys(target);
+   for(int i=0;i<keys.Length;i++){
+    if(Acquire(keys[i]))continue;
+    for(int j=i-1;j>=0;j--)Release(keys[j]);
+    return false;
+   }
+   return true;
+  }
+  void ReleaseOutput(int target){
+   if((target&ComboFlag)==0){Release(target);return;}
+   int[] keys=CombinationKeys(target);
+   for(int i=keys.Length-1;i>=0;i--)Release(keys[i]);
+  }
   void Pulse(int target){
-   if(!Acquire(target))return;
-   if(tapHoldMs>0)taps.Add(new Tap{Target=target,Until=clock()+tapHoldMs});else Release(target);
+   if(!AcquireOutput(target))return;
+   if(tapHoldMs>0)taps.Add(new Tap{Target=target,Until=clock()+tapHoldMs});else ReleaseOutput(target);
   }
   public void Reset(){
-   foreach(var pair in references)if(!physical.Contains(pair.Key))emit(pair.Key,false);
+   foreach(int target in held.Values)ReleaseOutput(target);
+   foreach(Tap tap in taps)ReleaseOutput(tap.Target);
    foreach(var pair in held)blocked.Add(pair.Key);
    foreach(var pair in pending)blocked.Add(pair.Key);
    held.Clear();pending.Clear();references.Clear();taps.Clear();
@@ -73,7 +99,7 @@ namespace RecoilStudio {
    if(!allowed){if(HasActiveOutput)Reset();return;}
    if(taps.Count==0 && pending.Count==0)return;
    long now=clock();
-   foreach(Tap tap in new List<Tap>(taps))if(now>=tap.Until){taps.Remove(tap);Release(tap.Target);}
+   foreach(Tap tap in new List<Tap>(taps))if(now>=tap.Until){taps.Remove(tap);ReleaseOutput(tap.Target);}
    foreach(int key in new List<int>(pending.Keys)){
     Pending item=pending[key];
     if(now-item.Start<item.Delay)continue;
@@ -101,8 +127,8 @@ namespace RecoilStudio {
    }
    int target;
    if(held.TryGetValue(key,out target)){
-    if(down){if(target!=1 && target!=2 && target!=4 && target!=5 && target!=6)emit(target,true);}
-    else{held.Remove(key);Release(target);}
+    if(down){if((target&ComboFlag)==0 && target!=1 && target!=2 && target!=4 && target!=5 && target!=6)emit(target,true);}
+    else{held.Remove(key);ReleaseOutput(target);}
     return true;
    }
    if(!down){physical.Remove(key);return references.ContainsKey(key);}
@@ -111,7 +137,7 @@ namespace RecoilStudio {
    if(mods!=0 && rules.ContainsKey(65536|(mods<<8)|key))source=65536|(mods<<8)|key;
    if(rules.TryGetValue(source,out target)){
     if(delays[source]>0){pending.Add(key,new Pending{Target=target,Original=source,Start=clock(),Delay=delays[source]});return true;}
-    if(!Acquire(target)){physical.Add(key);return false;}
+    if(!AcquireOutput(target)){physical.Add(key);return false;}
     held.Add(key,target);return true;
    }
    physical.Add(key);return false;
@@ -263,14 +289,56 @@ function Initialize-MappingKeys {
   $script:mappingOutputMap[[string]$character]=[RecoilStudio.KeyboardMapping]::UnicodeKey($character)
  }
 }
-function Read-MappingRows($rows) {
+function Get-MappingOutputCode([string]$key,[switch]$AllowCombinations) {
+ if ($script:mappingOutputMap.ContainsKey($key)) { return [int]$script:mappingOutputMap[$key] }
+ if (!$AllowCombinations -or $key -notmatch '^(?:(Ctrl|Shift|Alt)\s*\+\s*)+[^+]+$') {
+  throw 'Bitte eine gültige Ausgabetaste auswählen.'
+ }
+ $keys=$key -split '\s*\+\s*'
+ $main=[int]$script:keyMap[$keys[-1]]
+ if ($main -eq 119) { throw 'F8 bleibt für die Kalibrierung reserviert.' }
+ if (!$main -or $main -in @(1,2,4,5,6,16,17,18,91,92,160,161,162,163,164,165)) {
+  throw 'Eine Tastenkombination braucht Strg, Umschalt oder Alt und eine weitere Tastaturtaste.'
+ }
+ $mods=0
+ foreach ($part in $keys[0..($keys.Count-2)]) {
+  $mods=$mods -bor @{Shift=1;Ctrl=2;Alt=4}[$part]
+ }
+ return [RecoilStudio.KeyMappingEngine]::CombinationOutput($mods,$main)
+}
+function Get-MappingCombinationLabel([string]$key) {
+ $parts=$key -split '\s*\+\s*'
+ $labels=foreach ($part in $parts) {
+  switch ($part) {
+   Ctrl { 'Strg' }
+   Shift { 'Umschalt' }
+   default { Get-KeyDisplayName $part }
+  }
+ }
+ return ($labels -join ' + ')
+}
+function Update-MappingRowOutputChoices($row) {
+ $choices=$window.Resources['MappingOutputKeys']
+ if ($row.Output -and !$script:mappingOutputMap.ContainsKey([string]$row.Output)) {
+  $label=Get-MappingCombinationLabel $row.Output
+  $choices=@($choices)+@([RecoilStudio.MappingKeyChoice]::new($row.Output,$label,$label))
+ }
+ $row.OutputChoices=$choices
+}
+function New-MappingRow($inputKey,$outputKey,$enabled,$holdEnabled) {
+ $row=[pscustomobject]@{Input=$inputKey;Output=$outputKey;Enabled=[bool]$enabled;HoldEnabled=[bool]$holdEnabled;OutputChoices=$null}
+ Update-MappingRowOutputChoices $row
+ return $row
+}
+function Read-MappingRows($rows,[switch]$AllowCombinations) {
  $result=@(); $sources=@{}
  foreach ($row in $rows) {
   $inputKey=([string]$row.Input).Trim(); $outputKey=([string]$row.Output).Trim()
   if (!$inputKey -or !$outputKey) { continue }
-  if (!$script:mappingKeyMap.ContainsKey($inputKey) -or !$script:mappingOutputMap.ContainsKey($outputKey)) { throw 'Bitte gültige Tastennamen auswählen.' }
+  if (!$script:mappingKeyMap.ContainsKey($inputKey)) { throw 'Bitte eine gültige Eingabetaste auswählen.' }
+  $outputCode=Get-MappingOutputCode $outputKey -AllowCombinations:$AllowCombinations
   if ($inputKey -eq 'F8' -or $outputKey -eq 'F8') { throw 'F8 bleibt für die Kalibrierung reserviert.' }
-  if ($inputKey -eq $outputKey -or $script:mappingKeyMap[$inputKey] -eq $script:mappingOutputMap[$outputKey]) { throw 'Eingabe und Ausgabe müssen unterschiedlich sein.' }
+  if ($inputKey -eq $outputKey -or $script:mappingKeyMap[$inputKey] -eq $outputCode) { throw 'Eingabe und Ausgabe müssen unterschiedlich sein.' }
   if ($row.Enabled) {
    if ($sources.ContainsKey($script:mappingKeyMap[$inputKey])) { throw "Die Eingabe $(Get-KeyDisplayName $inputKey) ist mehrfach aktiv zugeordnet." }
    $sources[$script:mappingKeyMap[$inputKey]]=$true
@@ -288,7 +356,7 @@ function Apply-GameMapping {
  $effective=Get-EffectiveMappings $script:state.GlobalMappings $gameRows $script:state.GlobalMappingHoldMs $game.MappingHoldMs
  foreach ($row in $effective) {
 
-  $source=[int]$script:mappingKeyMap[$row.Input]; $target=[int]$script:mappingOutputMap[$row.Output]
+  $source=[int]$script:mappingKeyMap[$row.Input]; $target=Get-MappingOutputCode $row.Output -AllowCombinations
   if ($target -eq 16) { $target=160 }; if ($target -eq 17) { $target=162 }; if ($target -eq 18) { $target=164 }
   $keys=switch ($source) { 16 { @(160,161) }; 17 { @(162,163) }; 18 { @(164,165) }; default { @($source) } }
   foreach ($key in $keys) { $inputs.Add($key); $outputs.Add($target); $durations.Add($row.DelayMs) }
@@ -315,7 +383,7 @@ function Refresh-Mapping {
   $script:mappingRows.Clear()
   $MappingHoldInput.Text=[string]$game.MappingHoldMs
   $MappingHoldInput.IsEnabled=$null -ne $game
-  foreach ($row in (Current-Game).Mappings) { $script:mappingRows.Add([pscustomobject]@{ Input=$row.Input; Output=$row.Output; Enabled=[bool]$row.Enabled; HoldEnabled=[bool]$row.HoldEnabled }) }
+  foreach ($row in $game.Mappings) { $script:mappingRows.Add((New-MappingRow $row.Input $row.Output $row.Enabled $row.HoldEnabled)) }
   $script:mappingInvalid=$false
   $MappingTitle.Text=if ($game) { 'Mapping für '+$game.Name } else { 'Lege links über das Plus dein erstes Spiel an.' }
   $MappingStatus.Text='Änderungen werden automatisch gespeichert.'; $MappingStatus.Foreground='#92A4BD'
@@ -325,7 +393,7 @@ function Refresh-Mapping {
 function Save-MappingRows {
  $g=Current-Game
  $null=Read-MappingHoldMs $MappingHoldInput.Text
- $parsed=Read-MappingRows $script:mappingRows
+ $parsed=Read-MappingRows $script:mappingRows -AllowCombinations
  $previous=$g.Mappings; $g.Mappings=$parsed
  try { Save-State } catch { $g.Mappings=$previous; throw }
  $script:mappingInvalid=$false
@@ -358,6 +426,7 @@ function Refresh-MappingKeyChoices {
   foreach($table in $MappingTable,$GlobalMappingTable){
    if($table.Items.Count -eq 0){continue}
    $selected=$table.SelectedItem
+   foreach ($row in $table.Items) { Update-MappingRowOutputChoices $row }
    $table.Items.Refresh()
    $table.SelectedItem=$selected
   }
@@ -377,7 +446,7 @@ function Initialize-MappingUI {
  $OpenMapping.Add_Click({ Commit-CurveTable; Stop-Recoil; $script:recoilLatched=$true; $GameTabs.SelectedItem=$MappingTab; Refresh-Mapping })
  $BackFromMapping.Add_Click({ $GameTabs.SelectedItem=$RecoilTab })
  $AddMapping.Add_Click({
-  $item=[pscustomobject]@{Input='';Output='';Enabled=$true;HoldEnabled=$false}
+  $item=New-MappingRow '' '' $true $false
   $script:mappingRows.Add($item)
   Set-MappingRowEditor $MappingTable $item
   $MappingStatus.Text='Eingabe und Ausgabe auswählen, z. B. G → H.'
@@ -398,7 +467,7 @@ function Save-MappingHoldSettings {
  $null=Initialize-MappingSettings $game
  try{
   $duration=Read-MappingHoldMs $MappingHoldInput.Text
-  $null=Read-MappingRows $script:mappingRows
+  $null=Read-MappingRows $script:mappingRows -AllowCombinations
   $previousMs=$game.MappingHoldMs
   $game.MappingHoldMs=$duration
   try{Save-State}catch{$game.MappingHoldMs=$previousMs;throw}

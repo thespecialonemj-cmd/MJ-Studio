@@ -170,4 +170,43 @@ $globalRow.Enabled=$true;$merged=Get-EffectiveMappings @($globalRow) @() 450 300
 Assert ($merged.Count -eq 1 -and $merged[0].Input -eq 'C') 'global mapping also works for game with no local mappings'
 $rootState=[pscustomobject]@{};Initialize-GlobalMappingSettings $rootState
 Assert ($rootState.GlobalMappings.Count -eq 0 -and $rootState.GlobalMappingHoldMs -eq 300) 'global defaults do not add active mappings'
+$combo=[RecoilStudio.KeyMappingEngine]::CombinationOutput(3,72)
+$engine=New-TestEngine
+$engine.SetRules(@(71),@($combo))
+$null=$engine.Handle(71,$true,$false,$true); $null=$engine.Handle(71,$true,$false,$true)
+$null=$engine.Handle(71,$false,$false,$true)
+Assert (($events -join ',') -eq '162:True,160:True,72:True,72:False,160:False,162:False') 'combination presses modifiers first, ignores repeat, then releases backwards'
+$engine=New-TestEngine
+$engine.SetRules(@(71,74),@($combo,[RecoilStudio.KeyMappingEngine]::CombinationOutput(2,75)))
+$null=$engine.Handle(71,$true,$false,$true); $null=$engine.Handle(74,$true,$false,$true)
+$null=$engine.Handle(71,$false,$false,$true); $engine.Reset()
+Assert (($events -join ',') -eq '162:True,160:True,72:True,75:True,72:False,160:False,75:False,162:False') 'shared modifier remains held until every output releases it'
+$engine=New-TestEngine
+$engine.SetRules(@(71),@($combo))
+$null=$engine.Handle(162,$true,$false,$true); $null=$engine.Handle(71,$true,$false,$true)
+$engine.Tick($false)
+Assert (($events -join ',') -eq '160:True,72:True,72:False,160:False') 'focus loss releases generated keys while preserving a physically held modifier'
+Assert (!$engine.Handle(162,$false,$false,$true)) 'physical modifier release remains available'
+$engine=New-TimedEngine
+$engine.SetRules(@(67),@($combo),[int[]]@(300),50)
+$null=$engine.Handle(67,$true,$false,$true); $script:now=300; $engine.Tick($true)
+$script:now=350; $engine.Tick($true); $null=$engine.Handle(67,$false,$false,$true)
+Assert (($events -join ',') -eq '162:True,160:True,72:True,72:False,160:False,162:False') 'delayed mapping emits one complete shortcut pulse'
+$events.Clear()
+$failChord=[RecoilStudio.KeyMappingEngine]::new([Func[int,bool,bool]]{
+ param($key,$down)
+ if ($key -eq 72) { return $false }
+ $script:events.Add(('{0}:{1}' -f $key,$down))
+ return $true
+})
+$failChord.SetRules(@(71),@($combo))
+Assert (!$failChord.Handle(71,$true,$false,$true) -and ($events -join ',') -eq '162:True,160:True,160:False,162:False') 'failed main-key injection releases modifiers and passes the original press through'
+Assert ((Get-MappingOutputCode 'Ctrl+Shift+H' -AllowCombinations) -eq $combo) 'stored chord resolves to the same runtime output'
+$shortcut=[pscustomobject]@{Input='G';Output='Ctrl+Shift+H';Enabled=$true;HoldEnabled=$false}
+$merged=Get-EffectiveMappings @() @($shortcut) 450 300
+Assert ($merged.Count -eq 1 -and $merged[0].Output -eq 'Ctrl+Shift+H') 'game mapping accepts and retains the shortcut'
+$globalRejected=$false
+try { $null=Read-MappingRows @($shortcut) } catch { $globalRejected=$true }
+Assert $globalRejected 'global mappings continue to accept single outputs only'
+Assert ((Get-MappingOutputCode '+' -AllowCombinations) -eq [RecoilStudio.KeyboardMapping]::UnicodeKey([char]'+')) 'existing plus-character mapping remains a single key'
 Write-Output "PASS: $assertions mapping routing assertions (no real keyboard or mouse events emitted)."

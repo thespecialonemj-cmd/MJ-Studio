@@ -65,19 +65,30 @@ function Test-CaptureCandidate($draft,[string]$key) {
  if($draft.Mode -eq 'AnalogMovement') { Test-AnalogSneakKey $key; return }
  if($draft.Mode -in @('ScopeSwitch','Crosshair','GlobalToggle')) { return }
  if($draft.Mode -ne 'Mapping' -or $draft.Field -notin @('Input','Output')) { throw 'Ungültige Aufnahme.' }
- $scopeRows=if(Test-GlobalMappingRow $draft.Row){$script:globalMappingRows}else{$script:mappingRows}
+ $globalRow=Test-GlobalMappingRow $draft.Row
+ $scopeRows=if($globalRow){$script:globalMappingRows}else{$script:mappingRows}
  $rows=@(foreach($row in $scopeRows) {
   $copy=[pscustomobject]@{Input=$row.Input;Output=$row.Output;Enabled=[bool]$row.Enabled;HoldEnabled=[bool]$row.HoldEnabled}
   if([object]::ReferenceEquals($row,$draft.Row)) { $copy.($draft.Field)=$key }
   $copy
  })
- $null=Read-MappingRows $rows
+ $null=Read-MappingRows $rows -AllowCombinations:(!$globalRow)
 }
-function Set-CaptureCandidate($dialog,[int]$code) {
+function Set-CaptureCandidate($dialog,[int]$code,[Windows.Input.ModifierKeys]$modifiers=[Windows.Input.ModifierKeys]::None) {
  $draft=$dialog.Tag
  if(!$draft.Armed -or !$draft.Recording) { return }
  try {
   $key=Get-CapturedKeyName $code
+  if ($draft.AllowCombination -and $modifiers -ne [Windows.Input.ModifierKeys]::None) {
+   if ($modifiers -band [Windows.Input.ModifierKeys]::Windows) { throw 'Für Kombinationen stehen Strg, Umschalt und Alt zur Verfügung.' }
+   $parts=@(foreach ($modifier in @('Control','Shift','Alt')) {
+    if ($modifiers -band [Windows.Input.ModifierKeys]::$modifier) {
+     if ($modifier -eq 'Control') { 'Ctrl' } else { $modifier }
+    }
+   })
+   $key=($parts+@($key)) -join '+'
+   $null=Get-MappingOutputCode $key -AllowCombinations
+  }
   Test-CaptureCandidate $draft $key
   if($draft.Mode -eq 'Global') { Add-CapturedHotkey $draft.Stance $key }
   elseif($draft.Mode -eq 'Autoclicker') { Set-AutoclickerKey $key }
@@ -87,7 +98,7 @@ function Set-CaptureCandidate($dialog,[int]$code) {
   elseif($draft.Mode -eq 'Mapping') { Set-CapturedMapping $draft.Row $draft.Field $key }
   $draft.Key=$key; $draft.Recording=$false
   $draft.Timer.Stop()
-  $label=Get-KeyLabel $code
+  $label=if ($draft.AllowCombination -and $modifiers) { Get-MappingCombinationLabel $key } else { Get-KeyLabel $code }
   if(!$label) { $label=$key }
   $dialog.FindName('CapturedInput').Text=$label
   $dialog.DialogResult=$true
@@ -118,7 +129,9 @@ function New-KeyCaptureWindow($draft) {
  $timer.Add_Tick({
   if($dialog.Tag.Recording -and !$dialog.Tag.Armed -and @([MouseNative]::CurrentInputs()).Count -eq 0) {
    $dialog.Tag.Armed=$true
-   $dialog.FindName('CaptureHint').Text='Jetzt eine Taste drücken oder hier klicken. Eine gültige Eingabe wird sofort gespeichert und dieses Fenster geschlossen.'
+   $dialog.FindName('CaptureHint').Text=if ($dialog.Tag.AllowCombination) {
+    'Taste drücken oder Strg, Umschalt oder Alt halten und die gewünschte Taste drücken. Einzelne Maustasten lassen sich per Klick aufnehmen.'
+   } else { 'Jetzt eine Taste drücken oder hier klicken. Eine gültige Eingabe wird sofort gespeichert und dieses Fenster geschlossen.' }
   }
  }.GetNewClosure())
  $dialog.Add_Loaded({$this.Tag.Timer.Start();$null=$this.Focus()})
@@ -129,7 +142,25 @@ function New-KeyCaptureWindow($draft) {
   $eventArgs.Handled=$true
   if($eventArgs.IsRepeat) { return }
   $key=if($eventArgs.Key -eq [Windows.Input.Key]::System) {$eventArgs.SystemKey} else {$eventArgs.Key}
-  Set-CaptureCandidate $sender ([Windows.Input.KeyInterop]::VirtualKeyFromKey($key))
+  $code=[Windows.Input.KeyInterop]::VirtualKeyFromKey($key)
+  if ($sender.Tag.AllowCombination) {
+   if ($code -in @(16,17,18,160,161,162,163,164,165)) {
+    $sender.Tag.PendingModifier=$code
+    return
+   }
+   $sender.Tag.PendingModifier=0
+   Set-CaptureCandidate $sender $code $eventArgs.KeyboardDevice.Modifiers
+  } else { Set-CaptureCandidate $sender $code }
+ })
+ $dialog.Add_PreviewKeyUp({param($sender,$eventArgs)
+  if (!$sender.Tag.AllowCombination -or !$sender.Tag.Recording -or !$sender.Tag.Armed -or !$sender.Tag.PendingModifier) { return }
+  $key=if ($eventArgs.Key -eq [Windows.Input.Key]::System) { $eventArgs.SystemKey } else { $eventArgs.Key }
+  $code=[Windows.Input.KeyInterop]::VirtualKeyFromKey($key)
+  if ($code -eq $sender.Tag.PendingModifier) {
+   $eventArgs.Handled=$true
+   $sender.Tag.PendingModifier=0
+   Set-CaptureCandidate $sender $code
+  }
  })
  $dialog.Add_PreviewMouseDown({param($sender,$eventArgs)
   if(!$sender.Tag.Recording -or !$sender.Tag.Armed) { return }
@@ -146,7 +177,8 @@ function New-KeyCaptureWindow($draft) {
 }
 function Show-KeyCapture([string]$mode,[string]$stance='',$row=$null,[string]$field='',[Windows.Window]$owner=$null) {
  Stop-Recoil;Stop-Measurement;$script:recoilLatched=$true
- $draft=[pscustomobject]@{Mode=$mode;Stance=$stance;Row=$row;Field=$field;Owner=$owner;Key='';Armed=$false;Recording=$true;Timer=$null}
+ $allowCombination=$mode -eq 'Mapping' -and $field -eq 'Output' -and !(Test-GlobalMappingRow $row)
+ $draft=[pscustomobject]@{AllowCombination=$allowCombination;PendingModifier=0;Mode=$mode;Stance=$stance;Row=$row;Field=$field;Owner=$owner;Key='';Armed=$false;Recording=$true;Timer=$null}
  $dialog=New-KeyCaptureWindow $draft
  $script:capturingHotkey=$true
  try { Update-MappingContext; if($dialog.ShowDialog()) { return $draft.Key } }
@@ -170,6 +202,7 @@ function Set-CapturedMapping($row,[string]$field,[string]$key) {
  $previous=$row.$field;$row.$field=$key
  $globalRow=Test-GlobalMappingRow $row
  try {if($globalRow){Save-GlobalMappingRows}else{Save-MappingRows}} catch {$row.$field=$previous;throw}
+ if ($field -eq 'Output' -and $row.PSObject.Properties['OutputChoices']) { Update-MappingRowOutputChoices $row }
  if($globalRow){$GlobalMappingTable.Items.Refresh()}else{$MappingTable.Items.Refresh()}
 }
 function Show-MappingKeyCapture($row,[string]$field) {

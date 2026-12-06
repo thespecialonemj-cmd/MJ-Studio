@@ -294,11 +294,11 @@
     <TextBlock Text="→" Foreground="#60CDFF" Margin="0,0,8,0" VerticalAlignment="Center">
      <TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers><DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=DataGridRow}}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
     </TextBlock>
-    <Border Style="{StaticResource CompactMappingKeycap}" ToolTip="{Binding SelectedItem.Caption, ElementName=OutputSelector}"><TextBlock Text="{Binding SelectedItem.Label, ElementName=OutputSelector, FallbackValue=—, TargetNullValue=—}" Foreground="#E7EDF7" FontWeight="SemiBold"/></Border>
+    <Border Style="{StaticResource CompactMappingKeycap}" ToolTip="{Binding SelectedItem.Caption, ElementName=OutputSelector}"><TextBlock Text="{Binding SelectedItem.Label, ElementName=OutputSelector, FallbackValue=—, TargetNullValue=—}" Foreground="#E7EDF7" TextTrimming="CharacterEllipsis" FontWeight="SemiBold"/></Border>
    </StackPanel>
    <DockPanel Style="{StaticResource CompactMappingEditor}">
-    <Button DockPanel.Dock="Right" Tag="CaptureOutput" CommandParameter="Capture" Content="Aufnehmen" Padding="6,4" Margin="6,0,0,0" AutomationProperties.Name="Ausgabetaste aufnehmen"/>
-    <ComboBox x:Name="OutputSelector" Tag="Output" ItemsSource="{DynamicResource MappingOutputKeys}" DisplayMemberPath="Caption" SelectedValuePath="Key" SelectedValue="{Binding Output, Mode=OneWay}" AutomationProperties.Name="Ausgabetaste"/>
+    <Button DockPanel.Dock="Right" Tag="CaptureOutput" CommandParameter="Capture" Content="Aufnehmen" Padding="6,4" Margin="6,0,0,0" AutomationProperties.Name="Ausgabe aufnehmen"/>
+    <ComboBox x:Name="OutputSelector" Tag="Output" ItemsSource="{Binding OutputChoices}" DisplayMemberPath="Caption" SelectedValuePath="Key" SelectedValue="{Binding Output, Mode=OneWay}" AutomationProperties.Name="Ausgabetaste"/>
    </DockPanel>
   </Grid>
  </DataTemplate>

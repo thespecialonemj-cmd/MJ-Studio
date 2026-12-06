@@ -1640,7 +1640,7 @@ try {
   }
   Click ($capture.FindName('CaptureCancel'))
   Assert (!$draft.Timer.IsEnabled) 'cancel stops recording timer'
-  $row=[pscustomobject]@{Input='G';Output='H';Enabled=$true};$script:mappingRows.Add($row)
+  $row=New-MappingRow 'G' 'H' $true $false;$script:mappingRows.Add($row)
   Set-CapturedMapping $row 'Input' 'MouseX2'
   Set-CapturedMapping $row 'Output' 'MouseRight'
   Assert ((Current-Game).Mappings[-1].Input -eq 'MouseX2' -and (Current-Game).Mappings[-1].Output -eq 'MouseRight') 'recorded mapping input and output both support mouse buttons'
@@ -1659,7 +1659,9 @@ try {
       $args=[Windows.Input.KeyEventArgs]::new([Windows.Input.Keyboard]::PrimaryDevice,[Windows.PresentationSource]::FromVisual($this),0,[Windows.Input.Key]::F9)
       $args.RoutedEvent=[Windows.Input.Keyboard]::PreviewKeyDownEvent
      }
-     $this.RaiseEvent($args)
+     if ($script:testCaptureCombination) {
+      Set-CaptureCandidate $this 72 ([Windows.Input.ModifierKeys]::Control -bor [Windows.Input.ModifierKeys]::Shift)
+     } else { $this.RaiseEvent($args) }
      $script:lastCaptureHint=$this.FindName('CaptureHint').Text
      $script:captureWasPaused=$script:capturingHotkey -and !(Test-RecoilOutputAllowed)
      $script:captureAutoClosed=![bool]$this.IsVisible
@@ -1675,6 +1677,12 @@ try {
    Assert ($key -eq 'MouseMiddle' -and $script:captureAutoClosed -and !$script:capturingHotkey -and $diskGame.Mappings[-1].Input -eq 'MouseMiddle') 'mouse press saves mapping and closes modal recorder automatically'
    $script:testCaptureMouse=$false;$key=Show-KeyCapture 'Mapping' '' $row 'Output'
    Assert ($key -eq 'F9' -and $script:captureAutoClosed -and (Current-Game).Mappings[-1].Output -eq 'F9') 'mapping output is accepted automatically too'
+   $script:testCaptureCombination=$true
+   try { $key=Show-KeyCapture 'Mapping' '' $row 'Output' }
+   finally { $script:testCaptureCombination=$false }
+   $diskGame=(Get-Content $storage -Raw -Encoding UTF8 | ConvertFrom-Json).Games | Where-Object Id -eq (Current-Game).Id
+   Assert ($key -eq 'Ctrl+Shift+H' -and $script:captureAutoClosed -and $diskGame.Mappings[-1].Output -eq $key) 'captured shortcut closes the recorder and persists in the game profile'
+   Assert (@($row.OutputChoices | Where-Object Key -eq 'Ctrl+Shift+H')[0].Label -eq 'Strg + Umschalt + H') 'shortcut is available as a readable game mapping output'
    $script:testCaptureMouse=$true;$key=Show-KeyCapture 'Autoclicker'
    $diskKeys=Get-Content $storage -Raw -Encoding UTF8 | ConvertFrom-Json
    Assert ($key -eq 'MouseMiddle' -and $script:captureAutoClosed -and $diskKeys.AutoclickerKey -eq 'MouseMiddle') 'autoclicker captures and persists a mouse hotkey'
