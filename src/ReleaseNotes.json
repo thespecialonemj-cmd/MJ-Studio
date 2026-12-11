@@ -1,6 +1,13 @@
 ﻿{
-  "Version": "1.7.11",
+  "Version": "1.7.12",
   "Releases": [
+    {
+      "Version": "1.7.12",
+      "Date": "2026-12-11",
+      "Changes": [
+        "Spielprofil-Mappings können jetzt auch Kombinationen aus Strg, Umschalt oder Alt und einer Maustaste aufnehmen und auslösen, zum Beispiel Strg + linke Maustaste."
+      ]
+    },
     {
       "Version": "1.7.11",
       "Date": "2026-12-07",
