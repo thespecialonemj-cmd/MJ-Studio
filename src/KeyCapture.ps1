@@ -130,7 +130,7 @@ function New-KeyCaptureWindow($draft) {
   if($dialog.Tag.Recording -and !$dialog.Tag.Armed -and @([MouseNative]::CurrentInputs()).Count -eq 0) {
    $dialog.Tag.Armed=$true
    $dialog.FindName('CaptureHint').Text=if ($dialog.Tag.AllowCombination) {
-    'Taste drücken oder Strg, Umschalt oder Alt halten und die gewünschte Taste drücken. Einzelne Maustasten lassen sich per Klick aufnehmen.'
+    'Eine Taste drücken oder hier klicken. Für eine Kombination dabei Strg, Umschalt oder Alt gedrückt halten.'
    } else { 'Jetzt eine Taste drücken oder hier klicken. Eine gültige Eingabe wird sofort gespeichert und dieses Fenster geschlossen.' }
   }
  }.GetNewClosure())
@@ -170,7 +170,8 @@ function New-KeyCaptureWindow($draft) {
   }
   if($node) { return }
   $eventArgs.Handled=$true
-  Set-CaptureCandidate $sender (Get-MouseCaptureCode $eventArgs.ChangedButton)
+  if ($sender.Tag.AllowCombination) { $sender.Tag.PendingModifier=0 }
+  Set-CaptureCandidate $sender (Get-MouseCaptureCode $eventArgs.ChangedButton) ([Windows.Input.Keyboard]::Modifiers)
  })
  $dialog.FindName('CaptureCancel').Add_Click({[Windows.Window]::GetWindow($this).Close()})
  return $dialog

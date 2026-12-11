@@ -297,8 +297,8 @@ function Get-MappingOutputCode([string]$key,[switch]$AllowCombinations) {
  $keys=$key -split '\s*\+\s*'
  $main=[int]$script:keyMap[$keys[-1]]
  if ($main -eq 119) { throw 'F8 bleibt für die Kalibrierung reserviert.' }
- if (!$main -or $main -in @(1,2,4,5,6,16,17,18,91,92,160,161,162,163,164,165)) {
-  throw 'Eine Tastenkombination braucht Strg, Umschalt oder Alt und eine weitere Tastaturtaste.'
+ if (!$main -or $main -in @(16,17,18,91,92,160,161,162,163,164,165)) {
+  throw 'Eine Kombination braucht Strg, Umschalt oder Alt und eine weitere Tastatur- oder Maustaste.'
  }
  $mods=0
  foreach ($part in $keys[0..($keys.Count-2)]) {

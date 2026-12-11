@@ -253,7 +253,7 @@
       <TextBlock Text="Gilt für alle Waffenprofile dieses Spiels. Globale Zuordnungen haben bei gleicher Eingabe Vorrang." Foreground="#A4B4C9" Margin="0,0,0,14"/>
       <Border x:Name="GameMappingInfoPanel" Style="{DynamicResource SectionInfoPanel}" Tag="{Binding IsChecked, ElementName=GameMappingInfoButton}" Margin="0,0,0,12">
        <StackPanel>
-        <TextBlock Text="Spielprofil-Mappings ersetzen Eingaben im Vordergrundprozess dieses Spiels, solange der Bereich „Spiele“ aktiv ist. Globale Mappings haben bei gleicher Eingabe Vorrang. Für eine Tastenkombination unter „Ausgabe“ auf „Aufnehmen“ klicken, Strg, Umschalt oder Alt halten und die gewünschte Taste drücken." TextWrapping="Wrap" Foreground="#E7EDF7" Margin="0,0,0,6"/>
+        <TextBlock Text="Spielprofil-Mappings ersetzen Eingaben im Vordergrundprozess dieses Spiels, solange der Bereich „Spiele“ aktiv ist. Globale Mappings haben bei gleicher Eingabe Vorrang. Für eine Kombination unter „Ausgabe“ auf „Aufnehmen“ klicken und Strg, Umschalt oder Alt halten. Dann eine Taste drücken oder im Aufnahmefenster mit der gewünschten Maustaste klicken." TextWrapping="Wrap" Foreground="#E7EDF7" Margin="0,0,0,6"/>
         <ContentPresenter Content="Spielprofil-Mappings" ContentTemplate="{DynamicResource MappingInfoDetails}"/>
        </StackPanel>
       </Border>

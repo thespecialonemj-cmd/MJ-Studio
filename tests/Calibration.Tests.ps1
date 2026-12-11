@@ -1660,7 +1660,7 @@ try {
       $args.RoutedEvent=[Windows.Input.Keyboard]::PreviewKeyDownEvent
      }
      if ($script:testCaptureCombination) {
-      Set-CaptureCandidate $this 72 ([Windows.Input.ModifierKeys]::Control -bor [Windows.Input.ModifierKeys]::Shift)
+      Set-CaptureCandidate $this (Get-MouseCaptureCode ([Windows.Input.MouseButton]::Left)) ([Windows.Input.ModifierKeys]::Control)
      } else { $this.RaiseEvent($args) }
      $script:lastCaptureHint=$this.FindName('CaptureHint').Text
      $script:captureWasPaused=$script:capturingHotkey -and !(Test-RecoilOutputAllowed)
@@ -1681,8 +1681,8 @@ try {
    try { $key=Show-KeyCapture 'Mapping' '' $row 'Output' }
    finally { $script:testCaptureCombination=$false }
    $diskGame=(Get-Content $storage -Raw -Encoding UTF8 | ConvertFrom-Json).Games | Where-Object Id -eq (Current-Game).Id
-   Assert ($key -eq 'Ctrl+Shift+H' -and $script:captureAutoClosed -and $diskGame.Mappings[-1].Output -eq $key) 'captured shortcut closes the recorder and persists in the game profile'
-   Assert (@($row.OutputChoices | Where-Object Key -eq 'Ctrl+Shift+H')[0].Label -eq 'Strg + Umschalt + H') 'shortcut is available as a readable game mapping output'
+   Assert ($key -eq 'Ctrl+MouseLeft' -and $script:captureAutoClosed -and $diskGame.Mappings[-1].Output -eq $key) 'captured shortcut closes the recorder and persists in the game profile'
+   Assert (@($row.OutputChoices | Where-Object Key -eq 'Ctrl+MouseLeft')[0].Label -eq ('Strg + '+(Get-KeyDisplayName 'MouseLeft'))) 'shortcut is available as a readable game mapping output'
    $script:testCaptureMouse=$true;$key=Show-KeyCapture 'Autoclicker'
    $diskKeys=Get-Content $storage -Raw -Encoding UTF8 | ConvertFrom-Json
    Assert ($key -eq 'MouseMiddle' -and $script:captureAutoClosed -and $diskKeys.AutoclickerKey -eq 'MouseMiddle') 'autoclicker captures and persists a mouse hotkey'

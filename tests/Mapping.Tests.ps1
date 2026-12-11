@@ -158,7 +158,7 @@ Assert ($legacy.Mappings[0].HoldEnabled -and !$legacy.Mappings[1].HoldEnabled -a
 Assert (!(Initialize-MappingSettings $legacy)) 'timing migration stays idempotent'
 $older=[pscustomobject]@{Mappings=@([pscustomobject]@{Input='C';Output='H';Enabled=$true})};$null=Initialize-MappingSettings $older
 Assert (!$older.Mappings[0].HoldEnabled -and $older.MappingHoldMs -eq 300) 'old released profiles default to immediate mappings'
-$script:keyMap=@{C=67;G=71;H=72;J=74;F8=119;Shift=16}
+$script:keyMap=@{C=67;G=71;H=72;J=74;F8=119;Shift=16;MouseLeft=1;MouseX2=6}
 Initialize-MappingKeys
 $globalRow=[pscustomobject]@{Input='C';Output='H';Enabled=$true;HoldEnabled=$true}
 $localRows=@([pscustomobject]@{Input='C';Output='J';Enabled=$true;HoldEnabled=$false},[pscustomobject]@{Input='G';Output='J';Enabled=$true;HoldEnabled=$false})
@@ -209,4 +209,17 @@ $globalRejected=$false
 try { $null=Read-MappingRows @($shortcut) } catch { $globalRejected=$true }
 Assert $globalRejected 'global mappings continue to accept single outputs only'
 Assert ((Get-MappingOutputCode '+' -AllowCombinations) -eq [RecoilStudio.KeyboardMapping]::UnicodeKey([char]'+')) 'existing plus-character mapping remains a single key'
+$mouseCombo=Get-MappingOutputCode 'Ctrl+MouseLeft' -AllowCombinations
+Assert ($mouseCombo -eq [RecoilStudio.KeyMappingEngine]::CombinationOutput(2,1)) 'Ctrl and left mouse encode as one game mapping output'
+$engine=New-TestEngine
+$engine.SetRules(@(71),@($mouseCombo))
+$null=$engine.Handle(71,$true,$false,$true); $null=$engine.Handle(71,$true,$false,$true)
+$null=$engine.Handle(71,$false,$false,$true)
+Assert (($events -join ',') -eq '162:True,1:True,1:False,162:False') 'Ctrl-left-click emits one mouse press and releases the button before Ctrl'
+$mouseCombo=Get-MappingOutputCode 'Shift+Alt+MouseX2' -AllowCombinations
+$engine=New-TimedEngine
+$engine.SetRules(@(67),@($mouseCombo),[int[]]@(300),50)
+$null=$engine.Handle(67,$true,$false,$true); $script:now=300; $engine.Tick($true)
+$engine.Tick($false)
+Assert (($events -join ',') -eq '160:True,164:True,6:True,6:False,164:False,160:False') 'delayed mouse combination releases all generated inputs on focus loss'
 Write-Output "PASS: $assertions mapping routing assertions (no real keyboard or mouse events emitted)."
