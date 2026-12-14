@@ -27,22 +27,22 @@ function Draw-Curve($Editor=$script:stanceEditors[0]) {
   }
   # Reserve room for the exact zero label even when zero falls between grid ticks.
   if ([Math]::Abs($x-$zeroX) -ge 40) {
-   Add-CurveCaption (($view.MinX+$pw*$i/4/$view.Scale).ToString('0.##')+'°') ($x-15) ($top+$ph+5)
+   Add-CurveCaption (($view.MinX+$pw*$i/4/$view.Scale).ToString('0.##')+' c') ($x-15) ($top+$ph+5)
   }
   if ([Math]::Abs($y-$zeroY) -ge 22) {
-   Add-CurveCaption (($view.MinY+$ph*$i/4/$view.Scale).ToString('0.##')+'°') 5 ($y-7)
+   Add-CurveCaption (($view.MinY+$ph*$i/4/$view.Scale).ToString('0.##')+' c') 5 ($y-7)
   }
  }
  $zeroAxis=[Windows.Shapes.Line]::new(); $zeroAxis.X1=$zeroX; $zeroAxis.X2=$zeroX
  $zeroAxis.Y1=$top; $zeroAxis.Y2=$top+$ph; $zeroAxis.Stroke='#92A4BD'; $zeroAxis.StrokeThickness=1.5; $zeroAxis.IsHitTestVisible=$false
  $CurveCanvas.Children.Add($zeroAxis) | Out-Null
- Add-CurveCaption '0°' ($zeroX-8) ($top+$ph+5)
+ Add-CurveCaption '0' ($zeroX-8) ($top+$ph+5)
  $verticalZeroAxis=[Windows.Shapes.Line]::new(); $verticalZeroAxis.X1=$left; $verticalZeroAxis.X2=$left+$pw
  $verticalZeroAxis.Y1=$zeroY; $verticalZeroAxis.Y2=$zeroY; $verticalZeroAxis.Stroke='#92A4BD'; $verticalZeroAxis.StrokeThickness=1.5; $verticalZeroAxis.IsHitTestVisible=$false
  $CurveCanvas.Children.Add($verticalZeroAxis) | Out-Null
- Add-CurveCaption '0°' 5 ($zeroY-7)
- Add-CurveCaption 'Vertikal (°) · + unten' 5 5
- Add-CurveCaption 'Horizontal (°) · + rechts' ([Math]::Max($left,$w/2-65)) ($h-22)
+ Add-CurveCaption '0' 5 ($zeroY-7)
+ Add-CurveCaption 'Vertikal (Counts) · + unten' 5 5
+ Add-CurveCaption 'Horizontal (Counts) · + rechts' ([Math]::Max($left,$w/2-65)) ($h-22)
  $line=[Windows.Shapes.Polyline]::new(); $line.Stroke='#66E0C2'; $line.StrokeThickness=2.5; $line.IsHitTestVisible=$false
  foreach ($p in $points) { $line.Points.Add([Windows.Point]::new($left+($p[1]-$view.MinX)*$view.Scale,$top+($p[2]-$view.MinY)*$view.Scale)) }
  $CurveCanvas.Children.Add($line) | Out-Null
@@ -52,7 +52,7 @@ function Draw-Curve($Editor=$script:stanceEditors[0]) {
   $dot.Fill='#66E0C2'
    $dot.Tag=$i-1
    if ($CurveTable.SelectedIndex -eq $i-1) { [Windows.Controls.Panel]::SetZIndex($dot,1); $dot.Stroke='#FFFFFF' }
-   $dot.ToolTip=('Punkt {0} · {1:0.##} ms · X {2:0.##}° · Y {3:0.##}°' -f $i,$points[$i][0],$points[$i][1],$points[$i][2])
+   $dot.ToolTip=('Punkt {0} · {1:0.##} ms · X {2:0.##} Counts · Y {3:0.##} Counts' -f $i,$points[$i][0],$points[$i][1],$points[$i][2])
   [Windows.Controls.Canvas]::SetLeft($dot,$position.X-7); [Windows.Controls.Canvas]::SetTop($dot,$position.Y-7)
   $CurveCanvas.Children.Add($dot) | Out-Null
   Add-CurveCaption ([string]$i) ($position.X+9) ($position.Y-15)

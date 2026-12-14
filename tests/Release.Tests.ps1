@@ -23,8 +23,7 @@ try {
   if (!$process.WaitForExit(30000)) { $process.Kill(); throw 'Clean startup timed out.' }
   if ($process.ExitCode -ne 0) { throw ('Startup failed: '+$process.ExitCode) }
   $profiles=Get-Content -LiteralPath (Join-Path $fixture 'data/profiles.json') -Raw -Encoding UTF8 | ConvertFrom-Json
-  $calibrations=Get-Content -LiteralPath (Join-Path $fixture 'data/calibrations.json') -Raw -Encoding UTF8 | ConvertFrom-Json
-  if ($profiles.Version -ne 4 -or $profiles.Games.Count -or $profiles.Profiles.Count -or $calibrations.Calibrations.Count) {
+  if ($profiles.Version -ne 5 -or $profiles.Games.Count -or $profiles.Profiles.Count -or (Test-Path -LiteralPath (Join-Path $fixture 'data/calibrations.json'))) {
    throw 'A clean installation must have no game, weapon or calibration profiles.'
   }
  }

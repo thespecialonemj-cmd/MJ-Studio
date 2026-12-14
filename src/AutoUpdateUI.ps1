@@ -94,7 +94,7 @@ function Complete-AutoUpdateCheck {
   $AutoUpdateStatus.Text='Update '+$script:autoUpdateReady.Version+' bereit · Bestätigung erforderlich'
  }
  # Wait until the main window is active and no competing interaction is running.
- if (!$script:autoUpdateReady -or !$window.IsActive -or $script:measuring -or $script:capturingHotkey -or $script:changelogOpen) { return }
+ if (!$script:autoUpdateReady -or !$window.IsActive -or $script:capturingHotkey -or $script:changelogOpen) { return }
  # A modal message box runs its own dispatcher loop.
  $script:autoUpdatePoll.Stop()
  try {

@@ -8,7 +8,7 @@
   <ComboBox x:Name="GameProcessChoice" DisplayMemberPath="Label" ToolTip="{Binding SelectedItem.Path, RelativeSource={RelativeSource Self}}" MaxDropDownHeight="260" Margin="0,6,0,6"/>
   <Button x:Name="RefreshGameProcesses" CommandParameter="Update" Content="Prozesse aktualisieren"/>
   <Button x:Name="ReloadProcessIcon" CommandParameter="Update" Content="Prozess-Icon neu laden" ToolTip="Das Icon beim Speichern erneut in der größten verfügbaren Originalgröße auslesen."/>
-  <TextBlock Text="Alle Hotkeys, Mappings, Recoil und Kalibrierung funktionieren nur, wenn dieser Prozess im Vordergrund ist. Ohne Zuordnung bleibt die Ausgabe gesperrt. Den tatsächlichen Spielprozess statt des Launchers wählen. Sein Icon wird beim Speichern einmalig übernommen." FontSize="12" Foreground="#A4B4C9" Margin="0,6,0,14"/>
+  <TextBlock Text="Alle Hotkeys, Mappings und Recoil funktionieren nur, wenn dieser Prozess im Vordergrund ist. Ohne Zuordnung bleibt die Ausgabe gesperrt. Den tatsächlichen Spielprozess statt des Launchers wählen. Sein Icon wird beim Speichern einmalig übernommen." FontSize="12" Foreground="#A4B4C9" Margin="0,6,0,14"/>
   <TextBlock Text="Gespeichertes Icon auswählen"/>
   <ComboBox x:Name="ExistingIcons" Margin="0,6,0,8" Padding="6" MaxDropDownHeight="280" HorizontalContentAlignment="Stretch">
    <ComboBox.ItemTemplate><DataTemplate><StackPanel Orientation="Horizontal"><Image Source="{Binding Image}" Width="32" Height="32" Stretch="Uniform" Margin="0,0,10,0"/><TextBlock Text="{Binding Label}" VerticalAlignment="Center" Foreground="#E7EDF7" TextTrimming="CharacterEllipsis" MaxWidth="290"/></StackPanel></DataTemplate></ComboBox.ItemTemplate>
@@ -20,9 +20,9 @@
    <StackPanel Margin="0,0,6,0"><TextBlock Text="FOV Hüfte"/><TextBox x:Name="HipFovInput" AutomationProperties.Name="FOV Hüfte" Padding="8" Margin="0,6,0,12" MaxLength="40"/></StackPanel>
    <StackPanel Margin="6,0,0,0"><TextBlock Text="FOV ADS"/><TextBox x:Name="AdsFovInput" AutomationProperties.Name="FOV ADS" Padding="8" Margin="0,6,0,12" MaxLength="40"/></StackPanel>
   </UniformGrid>
-  <TextBlock Text="InGame-Einstellwerte zur Information. Kein Einfluss auf Recoil oder Kalibrierung." Foreground="#A4B4C9" FontSize="12" TextWrapping="Wrap"/>
+  <TextBlock Text="InGame-Einstellwerte zur Information. Kein Einfluss auf Recoil." Foreground="#A4B4C9" FontSize="12" TextWrapping="Wrap"/>
   <CheckBox x:Name="ShowCrosshairInput" Content="Crosshair anzeigen" Margin="0,16,0,4" ToolTip="Zeigt das gestaltete Fadenkreuz, wenn dieses Spiel ausgewählt und im Vordergrund ist. Funktioniert unabhängig von Recoil."/>
-  <CheckBox x:Name="UseRecoilInput" Content="Recoil verwenden" IsChecked="True" Foreground="#E7EDF7" Margin="0,4,0,4" ToolTip="Aktiviert auch Waffenkarte, Kalibrierung, aktive Haltung und Mini-Overlay für dieses Spiel."/>
+  <CheckBox x:Name="UseRecoilInput" Content="Recoil verwenden" IsChecked="True" Foreground="#E7EDF7" Margin="0,4,0,4" ToolTip="Aktiviert auch Waffenkarte, aktive Haltung und Mini-Overlay für dieses Spiel."/>
   <CheckBox x:Name="UseSecondScopeInput" Content="Umschaltbares Scope" Margin="0,4,0,4"/>
   <StackPanel x:Name="ScopeKeyPanel" Visibility="Collapsed" Margin="20,2,0,6">
    <TextBlock Text="Scope-Wechsel" Foreground="#A4B4C9"/>
@@ -125,15 +125,13 @@ function Save-GameEditor($dialog,$game) {
  $processIconBytes=if ($draft.FromProcess) { Import-ProcessIcon $draft.ProcessPath $null -BytesOnly } else { $null }
  $creating=!$game
  if ($creating) {
-  $calibration=New-Calibration $name
-  $game=[pscustomobject]@{ Id=[guid]::NewGuid().ToString(); Name=$name; Icon=''; CalibrationId=$calibration.Id; Mappings=@() }
+  $game=[pscustomobject]@{ Id=[guid]::NewGuid().ToString(); Name=$name; Icon=''; Mappings=@() }
   $null=Initialize-GameFolders $game
   $null=Initialize-MappingSettings $game
  } else {
   $previousName=$game.Name; $game.Name=$name
   try { $null=Initialize-GameFolders $game } catch { $game.Name=$previousName; throw }
   if ($draft.Icon -and $draft.Icon -ne $game.Icon) { $draft.Icon=$game.Icon }
-  (Current-Calibration).Name=$name
  }
  $game | Add-Member -NotePropertyName ProcessPath -NotePropertyValue ([string]$draft.ProcessPath) -Force
  if ($draft.FromProcess) {
@@ -158,16 +156,13 @@ function Save-GameEditor($dialog,$game) {
  $game | Add-Member -NotePropertyName SideScopeSwitchKey -NotePropertyValue ([string]$draft.SideScopeSwitchKey) -Force
  if ($creating) {
   $previousGames=$script:state.Games
-  $previousCalibrations=$script:library.Calibrations
   $previousGameId=$script:state.ActiveGameId
   $previousWeaponId=$script:state.ActiveId
   $script:state.Games=@($previousGames)+@($game)
-  $script:library.Calibrations=@($previousCalibrations)+@($calibration)
   $script:state.ActiveGameId=$game.Id
   $script:state.ActiveId=''
   try { Save-State } catch {
    $script:state.Games=$previousGames
-   $script:library.Calibrations=$previousCalibrations
    $script:state.ActiveGameId=$previousGameId
    $script:state.ActiveId=$previousWeaponId
    throw
@@ -193,7 +188,7 @@ function Close-GameCreation {
 function Open-GameCreation {
  Commit-CurveTable
  Close-NewWeaponForm
- Stop-Recoil; $script:recoilLatched=$true; Stop-Measurement
+ Stop-Recoil; $script:recoilLatched=$true
  if ($script:gameCreationEditor) { $null=$script:gameCreationEditor.FindName('NameInput').Focus(); return }
  $editor=New-GameEditorWindow $null
  $view=$editor.Content
@@ -228,7 +223,7 @@ function Open-GameCreation {
 
 function Show-GameEditor([bool]$edit) {
  if (!$edit) { Open-GameCreation; return }
- Stop-Recoil; $script:recoilLatched=$true; Stop-Measurement
+ Stop-Recoil; $script:recoilLatched=$true
  $game=Current-Game
  $dialog=New-GameEditorWindow $game; $dialog.Owner=$window
  $dialog.FindName('Upload').Add_Click({ Select-GameEditorIcon $dialog $dialog })
@@ -240,7 +235,7 @@ function Show-GameEditor([bool]$edit) {
 }
 
 function Confirm-GameProfileDeletion($game) {
- $message='Spiel „'+$game.Name+'“ mit seinen Waffenprofilen, Einstellungen und ungenutzten Kalibrierungen dauerhaft löschen?'
+ $message='Spiel „'+$game.Name+'“ mit seinen Waffenprofilen, und Einstellungen dauerhaft löschen?'
  return [Windows.MessageBox]::Show($window,$message,'Spiel löschen','YesNo','Warning','No') -eq 'Yes'
 }
 
@@ -252,11 +247,9 @@ function Get-GameProfileMenuGame {
 
 $script:gameProfileMenu=$window.FindResource('GameProfileMenu')
 $script:gameProfileMenuTarget=$null
-$script:gameMenuCalibration=@($script:gameProfileMenu.Items | Where-Object Tag -eq 'Calibrate')[0]
 $script:gameMenuDelete=@($script:gameProfileMenu.Items | Where-Object Tag -eq 'Delete')[0]
 $script:gameProfileMenu.Add_Opened({
  $script:gameProfileMenuTarget=$this.PlacementTarget
- $script:gameMenuCalibration.Visibility=if (Test-GameRecoilEnabled (Get-GameProfileMenuGame)) { 'Visible' } else { 'Collapsed' }
  $script:gameMenuDelete.IsEnabled=@($script:state.Games).Count -gt 1
 })
 ($script:gameProfileMenu.Items | Where-Object Tag -eq 'Edit').Add_Click({ try {
@@ -266,16 +259,6 @@ $script:gameProfileMenu.Add_Opened({
  if ($game.Id -ne $script:state.ActiveGameId) { Select-Game $game.Id }
  Close-GameCreation
  Show-GameEditor $true
-} catch { Notify-Error $_ } })
-$script:gameMenuCalibration.Add_Click({ try {
- $game=Get-GameProfileMenuGame
- $script:gameProfileMenu.IsOpen=$false
- if (!(Test-GameRecoilEnabled $game)) { return }
- if ($game.Id -ne $script:state.ActiveGameId) { Select-Game $game.Id }
- Stop-Recoil
- $script:recoilLatched=$true
- $GameTabs.SelectedItem=$CalibrationTab
- Refresh-CalibrationLists
 } catch { Notify-Error $_ } })
 $script:gameMenuDelete.Add_Click({ try {
  $game=Get-GameProfileMenuGame

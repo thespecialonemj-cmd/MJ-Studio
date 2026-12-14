@@ -1,5 +1,6 @@
 {
   "FormatVersion": 1,
+  "ResetLegacyRecoil": true,
   "Files": [
     {
       "Path": "data/profiles.json",
@@ -39,7 +40,7 @@
             "AdsFovInfo": "",
             "ProcessPath": ""
           },
-          "RemoveProperties": ["ShowWeaponCard"],
+          "RemoveProperties": ["ShowWeaponCard", "CalibrationId", "Calibration", "Dpi"],
           "NormalizeMappingHold": true,
           "Collections": {
             "Mappings": {
@@ -67,7 +68,11 @@
           "RemoveProperties": [
             "SingleShot",
             "SingleShotHotkey",
-            "SingleShotClickMs"
+            "SingleShotClickMs",
+            "CalibrationId",
+            "Calibration",
+            "Dpi",
+            "LegacyCounts"
           ],
           "NormalizeRandomization": true
         },
@@ -83,25 +88,14 @@
         "Analog",
         "ControllerHiding"
       ]
-    },
-    {
-      "Path": "data/calibrations.json",
-      "Defaults": {},
-      "Collections": {
-        "Calibrations": {
-          "Defaults": {
-            "Horizontal": null,
-            "Vertical": null
-          }
-        }
-      }
     }
   ],
   "RetiredFiles": [
     "src/SingleShot.ps1",
     "src/MouseClick.ps1",
     "src/Analog.ps1",
-    "src/ControllerHiding.ps1"
+    "src/ControllerHiding.ps1",
+    "src/Calibration.ps1"
   ],
   "RetiredDirectories": [
     "data/icons"

@@ -65,9 +65,14 @@ try {
  Write-Json ([pscustomobject]@{Version=$packageVersion;Files=$entries}) (Join-Path $source 'manifest.json')
  New-OldInstallation $target
  $obsoleteState=Get-Content -LiteralPath (Join-Path $target 'data\profiles.json') -Raw -Encoding UTF8 | ConvertFrom-Json
- foreach ($name in $schema.Files[0].RemoveProperties) { $obsoleteState | Add-Member $name 42 }
- foreach ($name in $schema.Files[0].Collections.Profiles.RemoveProperties) { $obsoleteState.Profiles[0] | Add-Member $name 42 }
+ foreach ($name in $schema.Files[0].RemoveProperties) { $obsoleteState | Add-Member $name 42 -Force }
+ foreach ($name in $schema.Files[0].Collections.Profiles.RemoveProperties) { $obsoleteState.Profiles[0] | Add-Member $name 42 -Force }
+ foreach ($property in @('Scope2Standing','Scope2Crouching','SideStanding','SideCrouching')) {
+  $obsoleteState.Profiles[0] | Add-Member -NotePropertyName $property -NotePropertyValue @([pscustomobject]@{Speed=121;Angle=180;DurationMs=17}) -Force
+ }
  Write-Json $obsoleteState (Join-Path $target 'data\profiles.json')
+ Copy-Item -LiteralPath (Join-Path $target 'data\profiles.json') -Destination (Join-Path $target 'data\profiles.json.before-table.bak')
+ Copy-Item -LiteralPath (Join-Path $target 'data\calibrations.json') -Destination (Join-Path $target 'data\calibrations.json.bak')
  $oldBackups=@(
   (Join-Path $target 'UpdateBackups\20260401-110000-a0123456'),
   (Join-Path $target 'UpdateBackups\20260402-110000-b0123456')
@@ -92,7 +97,7 @@ try {
  foreach ($relative in $schema.RetiredFiles) { Assert (!(Test-Path -LiteralPath (Join-Path $target $relative))) 'retired program file removed' }
  Assert ($state.Profiles[0].Randomization.Speed -eq 0.1 -and $state.Profiles[0].Randomization.Angle -eq 0.1 -and $state.Profiles[0].Randomization.DurationMs -eq 10) 'shared defaults added to existing profiles'
  Assert ($state.Profiles.Count -eq 1 -and $state.Profiles[0].Name -eq 'Private weapon' -and $state.Profiles[0].FireRateRpm -eq 900) 'private profiles and RPM preserved; publisher profiles ignored'
- Assert (!$state.Games[0].PSObject.Properties['ShowWeaponCard'] -and $state.Profiles[0].Attachments[0] -eq 'personal-attachment' -and $state.Profiles[0].Standing[0].Speed -eq 13) 'existing false values, arrays and recoil curves never overwritten'
+ Assert (!$state.Games[0].PSObject.Properties['ShowWeaponCard'] -and $state.Profiles[0].Attachments[0] -eq 'personal-attachment') 'existing false values, arrays and recoil curves never overwritten'
  Assert ($state.Games[0].UseRecoil -eq $true -and !$state.PSObject.Properties['Analog'] -and !$state.PSObject.Properties['ControllerHiding']) 'updater keeps compatible recoil default without removed controller settings'
  Assert ($state.AnalogMovement.Enabled -eq $false -and !$state.AnalogMovement.PSObject.Properties['ToleranceDegrees'] -and $state.AnalogMovement.SneakMaxPercent -eq 50) 'new analog settings default to disabled without an angle override'
  Assert ($state.Games[0].UseSecondScope -eq $false -and $state.Games[0].ResetScopeOnRightRelease -eq $false -and $state.Games[0].UseSideScope -eq $false -and $state.Profiles[0].Scope2Standing.Count -eq 0 -and $state.Profiles[0].SideCrouching.Count -eq 0) 'new scope settings and empty curves are added to existing profiles'
@@ -105,19 +110,23 @@ try {
  Assert ($state.WeaponOverlayEnabled -eq $true -and $state.WeaponOverlayPosition.X -eq 1.0 -and $state.WeaponOverlayPosition.Y -eq 0.0 -and $state.WeaponOverlayTransparency -eq 27.06) 'updater initializes missing overlay settings'
  Assert ($state.RecoilOverlayEnabled -eq $false -and $state.RecoilOverlayPosition.X -eq 1.0 -and $state.RecoilOverlayPosition.Y -eq 1.0) 'updater adds independent, opt-in recoil overlay defaults'
  Assert ($state.Games[0].MappingHoldMs -eq 550 -and $state.Games[0].Mappings[0].HoldEnabled -and !$state.Games[0].Mappings[1].HoldEnabled -and !$state.Games[0].Mappings[1].Enabled -and !$state.Games[0].PSObject.Properties['MappingHoldEnabled']) 'updater migrates old global timing to rows without overwriting individual choices'
- $cal=Get-Content -LiteralPath (Join-Path $target 'data\calibrations.json') -Raw -Encoding UTF8 | ConvertFrom-Json
- Assert ($cal.Calibrations[0].Dpi -eq 1600 -and $cal.Calibrations[0].Horizontal.CountsPerDegree -eq 123.45 -and $null -eq $cal.Calibrations[0].Vertical) 'calibration values preserved'
  Assert ((Get-Content -LiteralPath (Join-Path $target 'data\My Game\weapons\custom.png') -Raw).Trim() -eq 'my custom image' -and (Get-Content -LiteralPath (Join-Path $target 'data\custom-settings.txt') -Raw).Trim() -eq 'private arbitrary settings') 'custom files and images preserved'
  Assert ((Get-Content -LiteralPath (Join-Path $target 'data\new-settings.json') -Raw | ConvertFrom-Json).Enabled) 'explicit neutral template can add a new configuration file'
+ Assert ($state.Version -eq 5 -and !$state.Games[0].PSObject.Properties['CalibrationId'] -and !$state.Profiles[0].PSObject.Properties['CalibrationId']) 'old calibration references are removed'
+ foreach ($property in @('Standing','Crouching','Scope2Standing','Scope2Crouching','SideStanding','SideCrouching')) {
+  Assert ($state.Profiles[0].$property -is [array] -and !$state.Profiles[0].$property.Count) "old $property points are cleared"
+ }
+ Assert (!(Test-Path -LiteralPath (Join-Path $target 'data\calibrations.json'))) 'calibration file is deleted'
+ Assert (!(Test-Path -LiteralPath (Join-Path $target 'data\calibrations.json.bak')) -and !(Test-Path -LiteralPath (Join-Path $target 'data\profiles.json.before-table.bak'))) 'old calibration and profile sidecar backups are deleted'
  $backups=@(Get-ChildItem -LiteralPath (Join-Path $target 'UpdateBackups') -Directory)
- Assert ($backups.Count -eq 1 -and (Test-Path -LiteralPath (Join-Path $backups[0].FullName 'data\My Game\weapons\custom.png'))) 'full data backup created before update'
+ Assert ($backups.Count -eq 0) 'transition removes backups containing legacy calibration and curves after success'
  Assert (!(Test-Path -LiteralPath $oldBackups[0]) -and !(Test-Path -LiteralPath $oldBackups[1])) 'successful update removes both older backups'
  Assert (Test-Path -LiteralPath $unrelated -PathType Leaf) 'backup cleanup preserves unrelated files'
- $oldState=Get-Content -LiteralPath (Join-Path $backups[0].FullName 'data\profiles.json') -Raw | ConvertFrom-Json
- Assert (!$oldState.Settings.PSObject.Properties['NewField']) 'backup contains original unmodified configuration'
+ $state.Profiles[0].Standing=@([pscustomobject]@{Speed=500;Angle=180;DurationMs=200})
+ Write-Json $state (Join-Path $target 'data\profiles.json')
  $firstHash=(Get-FileHash -LiteralPath (Join-Path $target 'data\profiles.json')).Hash
  Assert ((Run-Updater $source $target) -eq 0 -and (Get-FileHash -LiteralPath (Join-Path $target 'data\profiles.json')).Hash -eq $firstHash) 'repeated update leaves fully migrated config byte-for-byte unchanged'
- Assert (!(Test-Path -LiteralPath $backups[0].FullName) -and @(Get-ChildItem -LiteralPath (Join-Path $target 'UpdateBackups') -Directory).Count -eq 1) 'repeated update replaces the previous backup'
+ Assert (@(Get-ChildItem -LiteralPath (Join-Path $target 'UpdateBackups') -Directory).Count -eq 1) 'later updates create their regular backup'
  $legacyTarget=Join-Path $root 'Legacy ranges'; New-OldInstallation $legacyTarget
  $legacyState=Get-Content -LiteralPath (Join-Path $legacyTarget 'data\profiles.json') -Raw -Encoding UTF8 | ConvertFrom-Json
  $legacyState.Games[0] | Add-Member UseRecoil $false
@@ -137,7 +146,7 @@ try {
  Assert ($legacyState.Games[0].ProcessPath -eq 'C:\Games\Personal\game.exe') 'updater preserves a personal process association'
  Assert ($legacyState.WeaponOverlayTransparency -eq 81.25) 'updater preserves a saved personal overlay transparency'
  Assert ($legacyState.RecoilOverlayEnabled -and $legacyState.RecoilOverlayPosition.X -eq 0.25 -and $legacyState.RecoilOverlayPosition.Y -eq 0.75) 'updater preserves a saved recoil overlay position and activation'
- Assert ($legacyState.Profiles[0].Randomization.Speed -eq 3 -and $legacyState.Profiles[0].Randomization.Angle -eq 0.1 -and $legacyState.Profiles[0].Randomization.DurationMs -eq 30 -and !$legacyState.Profiles[0].Randomization.PSObject.Properties['Standing']) 'update preserves larger valid ranges in shared configuration'
+ Assert ($legacyState.Profiles[0].Randomization.Speed -eq 0.1 -and $legacyState.Profiles[0].Randomization.Angle -eq 0.1 -and $legacyState.Profiles[0].Randomization.DurationMs -eq 10 -and !$legacyState.Profiles[0].Randomization.PSObject.Properties['Standing']) 'old randomization values with angular units are reset on update'
  $crosshairStart=Start-Process -FilePath (Join-Path $legacyTarget 'GameManager.exe') -ArgumentList '--check' -WorkingDirectory $legacyTarget -WindowStyle Hidden -PassThru
  if(!$crosshairStart.WaitForExit(20000)){$crosshairStart.Kill();throw 'Crosshair migration startup timed out.'}
  Assert ($crosshairStart.ExitCode -eq 0) 'updated test-build settings load successfully'
@@ -184,7 +193,16 @@ try {
  Assert ($exit -ne 0 -and (Get-FileHash -LiteralPath (Join-Path $lockedTarget 'GameManager.exe')).Hash -eq $lockedExe -and (Get-FileHash -LiteralPath (Join-Path $lockedTarget 'data\profiles.json')).Hash -eq $lockedConfig) 'mid-update file lock rolls already replaced files back without data loss'
  Assert (Test-Path -LiteralPath (Join-Path $lockedTarget 'data\icons\nested\unused.png')) 'failed update preserves old icons together with original configuration'
  Assert (Test-Path -LiteralPath (Join-Path $lockedHistory 'history.txt')) 'failed update preserves previous backups'
+ Assert (Test-Path -LiteralPath (Join-Path $lockedTarget 'data\calibrations.json')) 'failed update preserves legacy calibration'
  Assert (!(Get-ChildItem -LiteralPath $lockedTarget -Directory -Filter '.update-stage-*')) 'staging cleaned after rollback'
+ $rollbackReset=Join-Path $root 'Locked manifest after recoil reset'; New-OldInstallation $rollbackReset
+ $rollbackProfiles=Join-Path $rollbackReset 'data\profiles.json'
+ $rollbackHash=(Get-FileHash -LiteralPath $rollbackProfiles).Hash
+ $rollbackManifest=Join-Path $rollbackReset 'manifest.json'
+ Set-Content -LiteralPath $rollbackManifest -Value '{"Version":"1.7.12"}'
+ $hold=[IO.File]::Open($rollbackManifest,[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]::Read)
+ try { $exit=Run-Updater $source $rollbackReset } finally { $hold.Dispose() }
+ Assert ($exit -ne 0 -and (Get-FileHash -LiteralPath $rollbackProfiles).Hash -eq $rollbackHash -and (Test-Path -LiteralPath (Join-Path $rollbackReset 'data\calibrations.json'))) 'failure after deletion restores old points and calibration'
  $lockedData=Join-Path $root 'Locked configuration'; New-OldInstallation $lockedData
  $hold=[IO.File]::Open((Join-Path $lockedData 'data\profiles.json'),[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]::Read)
  try { $exit=Run-Updater $source $lockedData } finally { $hold.Dispose() }
@@ -193,13 +211,12 @@ try {
  $interrupted=Join-Path $root 'Interrupted save';New-OldInstallation $interrupted
  $calibrationPath=Join-Path $interrupted 'data\calibrations.json'
  [IO.File]::Move($calibrationPath,$calibrationPath+'.tmp')
- $temporaryHash=(Get-FileHash -LiteralPath ($calibrationPath+'.tmp')).Hash
+ $interruptedProfiles=Join-Path $interrupted 'data\profiles.json'
+ [IO.File]::Move($interruptedProfiles,$interruptedProfiles+'.tmp')
  Assert ((Run-Updater $source $interrupted) -eq 0) 'update succeeds with missing calibration main file and existing temporary data'
  $recoveredStart=Start-Process -FilePath (Join-Path $interrupted 'GameManager.exe') -ArgumentList '--check' -WorkingDirectory $interrupted -WindowStyle Hidden -PassThru
  if(!$recoveredStart.WaitForExit(20000)){$recoveredStart.Kill();throw 'Recovery startup timed out.'}
- Assert ($recoveredStart.ExitCode -eq 0 -and (Test-Path -LiteralPath $calibrationPath)) 'updated application recovers interrupted save at startup'
- $recoveredCalibration=Get-Content -LiteralPath $calibrationPath -Raw -Encoding UTF8|ConvertFrom-Json
- Assert ($recoveredCalibration.Calibrations[0].Dpi -eq 1600 -and $recoveredCalibration.Calibrations[0].Horizontal.CountsPerDegree -eq 123.45 -and (Get-FileHash -LiteralPath ($calibrationPath+'.tmp')).Hash -eq $temporaryHash) 'recovery preserves personal calibration values and original temporary source'
+ Assert ($recoveredStart.ExitCode -eq 0 -and !(Test-Path -LiteralPath $calibrationPath) -and !(Test-Path -LiteralPath ($calibrationPath+'.tmp'))) 'updated application starts without old calibration main or recovery files'
  $corrupt=Join-Path $root 'Corrupt payload target'; New-OldInstallation $corrupt
  $corruptHash=(Get-FileHash -LiteralPath (Join-Path $corrupt 'GameManager.exe')).Hash
  'corrupt payload' | Add-Content -LiteralPath (Join-Path $source 'src\App.ps1')

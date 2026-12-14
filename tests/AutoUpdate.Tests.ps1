@@ -91,11 +91,10 @@ try {
  if ($worker.ExitCode -ne 0) { throw (Get-Content -LiteralPath (Join-Path $store 'last-error.txt') -Raw) }
  $profiles=Get-Content -LiteralPath (Join-Path $installation 'data/profiles.json') -Raw | ConvertFrom-Json
  Assert ($profiles.PrivateSetting -eq 'keep') 'installer retains personal settings'
- $calibrations=Get-Content -LiteralPath (Join-Path $installation 'data/calibrations.json') -Raw | ConvertFrom-Json
- Assert ($calibrations.Calibrations[0].Id -eq 'personal' -and $calibrations.Calibrations[0].Dpi -eq 1600) 'installer retains calibration data when adding schema defaults'
+ Assert (!(Test-Path -LiteralPath (Join-Path $installation 'data/calibrations.json')) -and $profiles.Version -eq 5) 'installer removes the old calibration file and updates the profile format'
  Assert ((Get-FileHash -LiteralPath (Join-Path $installation 'data/custom-image.png')).Hash -eq $imageHash) 'installer retains custom image'
  Assert ((Get-Content -LiteralPath (Join-Path $installation 'manifest.json') -Raw | ConvertFrom-Json).Version -eq $version) 'installer records new version'
- Assert (@(Get-ChildItem -LiteralPath (Join-Path $installation 'UpdateBackups') -Directory).Count -eq 1) 'installer retains one backup'
+ Assert (@(Get-ChildItem -LiteralPath (Join-Path $installation 'UpdateBackups') -Directory).Count -eq 0) 'successful recoil reset leaves no backup with retired data'
  Assert (!(Test-Path -LiteralPath $oldBackup)) 'automatic update removes the previous backup'
  Assert (!(Test-Path -LiteralPath $work)) 'handoff removes temporary package'
  & {

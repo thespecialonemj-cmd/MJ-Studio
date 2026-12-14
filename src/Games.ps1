@@ -1,20 +1,4 @@
-﻿function Convert-ToGameState($state, $library) {
- if ($state.Version -eq 4) { return }
- $games=@()
- foreach ($group in @($state.Profiles | Group-Object CalibrationId)) {
-  $calibration=@($library.Calibrations | Where-Object Id -eq $group.Name)[0]
-  $name=if ($calibration) { $calibration.Name } else { 'Importierte Waffen' }
-  $game=[pscustomobject]@{ Id=[guid]::NewGuid().ToString(); Name=$name; Icon=''; CalibrationId=$group.Name }
-  if (!$calibration) { $c=New-Calibration $name; $library.Calibrations=@($library.Calibrations)+@($c); $game.CalibrationId=$c.Id }
-  foreach ($p in $group.Group) { $p | Add-Member -NotePropertyName GameId -NotePropertyValue $game.Id -Force; $p.CalibrationId=$game.CalibrationId }
-  $games+=@($game)
- }
- $state | Add-Member -NotePropertyName Games -NotePropertyValue $games -Force
- $active=@($state.Profiles | Where-Object Id -eq $state.ActiveId)[0]
- $state | Add-Member -NotePropertyName ActiveGameId -NotePropertyValue $(if ($active) { $active.GameId } else { $games[0].Id }) -Force
- $state.Version=4
-}
-function Get-GameFolderName([string]$name) {
+﻿function Get-GameFolderName([string]$name) {
  $folder=[regex]::Replace($name,'[<>:"/\\|?*\x00-\x1f]','_').Trim().TrimEnd('.')
  if (!$folder) { $folder='Spiel' }
  if ($folder -match '^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])($|\.)' -or $folder -in @('icons','backups','attachments','weapons','weapon-images')) { $folder='_'+$folder }
@@ -86,19 +70,16 @@ function Remove-GameData([string]$id) {
  if (!$game) { throw 'Das Spiel wurde nicht gefunden.' }
  if (@($script:state.Games).Count -le 1) { throw 'Mindestens ein Spiel muss erhalten bleiben.' }
  Commit-CurveTable
- Stop-Recoil; Stop-Measurement; Close-NewWeaponForm; $script:recoilLatched=$true
- $oldState=$script:state; $oldLibrary=$script:library
+ Stop-Recoil; Close-NewWeaponForm; $script:recoilLatched=$true
+ $oldState=$script:state
  $script:state=$oldState | ConvertTo-Json -Depth 20 | ConvertFrom-Json
- $script:library=$oldLibrary | ConvertTo-Json -Depth 20 | ConvertFrom-Json
  $script:state.Profiles=@($script:state.Profiles | Where-Object GameId -ne $id)
  $script:state.Games=@($script:state.Games | Where-Object Id -ne $id)
  if ($script:state.ActiveGameId -eq $id) { $script:state.ActiveGameId=$script:state.Games[0].Id }
  $remaining=@($script:state.Profiles | Where-Object GameId -eq $script:state.ActiveGameId)
  $script:state.ActiveId=Resolve-GameWeaponId (Current-Game) $remaining $script:state.ActiveId
- $usedCalibrations=@($script:state.Games.CalibrationId)+@($script:state.Profiles.CalibrationId)
- $script:library.Calibrations=@($script:library.Calibrations | Where-Object { $_.Id -in $usedCalibrations })
  try { Save-State } catch {
-  $failure=$_; $script:state=$oldState; $script:library=$oldLibrary
+  $failure=$_; $script:state=$oldState
   try { Save-State } catch { }
   throw $failure
  }

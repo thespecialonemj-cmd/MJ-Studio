@@ -18,9 +18,6 @@
    <TabItem x:Name="ProfilesTab" Header="Spiele" Tag="&#xE7FC;"><Grid x:Name="ProfilesLayout" Margin="0,14,0,0">
    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
    <Grid.ColumnDefinitions><ColumnDefinition Width="190"/><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-  <Border x:Name="CalibrationWarning" Grid.Row="0" Grid.ColumnSpan="3" Width="430" HorizontalAlignment="Center" Background="#3A3021" BorderBrush="#806134" BorderThickness="1" CornerRadius="8" Padding="12" Margin="0,0,0,16" AutomationProperties.LiveSetting="Polite">
-   <StackPanel><TextBlock Text="⚠" FontFamily="Segoe UI Symbol" Foreground="#F4C77D" FontSize="21" TextAlignment="Center"/><TextBlock Text="Bitte zuerst kalibrieren" Foreground="#F4C77D" FontSize="16" FontWeight="SemiBold" TextAlignment="Center"/><TextBlock Text="Für dieses Spiel fehlt eine vollständige Kalibrierung." Foreground="#F4C77D" FontSize="12" TextAlignment="Center" Margin="0,5,0,0"/></StackPanel>
-  </Border>
    <Border Grid.RowSpan="2" Background="#171D26" CornerRadius="12" Padding="14">
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
      <StackPanel>
@@ -155,12 +152,12 @@
      <TextBlock Text="Links + Rechts halten: gespeicherte Kurve der aktiven Haltung einmal ausführen. Loslassen stoppt. Mausausgabe nur bei geöffnetem Recoilbereich und einer anderen Anwendung im Vordergrund. Mitgelieferte Kurven sind Beispieldaten." Foreground="#F4C77D" Margin="0,6,0,16"/>
      <TextBlock Text="Zufallsbereich ± · Stehen und Knien" FontWeight="SemiBold" Margin="0,8,0,4"/>
      <Grid Margin="0,0,0,6"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
-      <StackPanel Margin="4,0"><TextBlock Text="Geschw. ± (°/s)" Foreground="#92A4BD" FontSize="12"/><TextBox x:Name="RandomSpeedInput"/></StackPanel>
+      <StackPanel Margin="4,0"><TextBlock Text="Geschw. ± (Counts/s)" Foreground="#92A4BD" FontSize="12"/><TextBox x:Name="RandomSpeedInput"/></StackPanel>
       <StackPanel Grid.Column="1" Margin="4,0"><TextBlock Text="Richtung ± (°)" Foreground="#92A4BD" FontSize="12"/><TextBox x:Name="RandomAngleInput"/></StackPanel>
       <StackPanel Grid.Column="2" Margin="4,0"><TextBlock Text="Dauer ± (ms)" Foreground="#92A4BD" FontSize="12"/><TextBox x:Name="RandomDurationInput"/></StackPanel>
      </Grid>
      <TextBlock x:Name="RandomizationStatus" Foreground="#92A4BD" FontSize="12" TextWrapping="Wrap" Margin="4,0,0,8"/>
-     <TextBlock Text="Unabhängige Abweichungen pro Tabellenzeile. Geschwindigkeit bleibt bei 0–3600 °/s, Dauer positiv; Winkel laufen über 0°/360° weiter. Die Kurve zeigt die gespeicherten Basiswerte." Foreground="#92A4BD" FontSize="12" TextWrapping="Wrap" Margin="4,0,0,8"/>
+     <TextBlock Text="Unabhängige Abweichungen pro Tabellenzeile. Geschwindigkeit bleibt bei 0–1.000.000 Counts/s, Dauer positiv; Winkel laufen über 0°/360° weiter. Die Kurve zeigt die gespeicherten Basiswerte." Foreground="#92A4BD" FontSize="12" TextWrapping="Wrap" Margin="4,0,0,8"/>
      <WrapPanel x:Name="ScopeCurveSettings" Visibility="Collapsed" Margin="0,0,0,12">
       <TextBlock Text="Kurven anzeigen" Foreground="#A4B4C9" VerticalAlignment="Center" Margin="0,2,8,2"/>
       <RadioButton x:Name="Scope1CurveButton" GroupName="ScopeCurves" Style="{DynamicResource ScopeCurveButton}" Content="Scope" IsChecked="True"/>
@@ -174,8 +171,7 @@
      <Border Background="#11161E" CornerRadius="8" Height="360"><Canvas x:Name="CurveCanvas" ClipToBounds="True" Background="Transparent"/></Border>
      <TextBlock Text="Eine Kurve: horizontale und vertikale Bewegung (°). Nummerierte Punkte entsprechen den Tabellenzeilen. Die Kurve wird aus den Tabellenwerten berechnet. Änderungen erfolgen ausschließlich in der Tabelle." Foreground="#92A4BD" FontSize="12" Margin="0,8,0,14"/>
      <TextBlock Text="Kurvenpunkte bearbeiten" FontWeight="SemiBold"/>
-     <TextBlock Text="Jede Zeile wird mit konstanter Geschwindigkeit für die angegebene Dauer ausgeführt, danach folgt die nächste. Richtung: 0° oben · 90° rechts · 180° unten · 270° links. 0 °/s = Pause. Dezimalpunkt oder Komma möglich." Foreground="#92A4BD" FontSize="12" Margin="0,5,0,10"/>
-     <TextBlock x:Name="CurveMigrationHint" Foreground="#F4C77D" Margin="0,0,0,8"/>
+     <TextBlock Text="Jede Zeile wird mit konstanter Geschwindigkeit für die angegebene Dauer ausgeführt, danach folgt die nächste. Richtung: 0° oben · 90° rechts · 180° unten · 270° links. 0 Counts/s = Pause. Dezimalpunkt oder Komma möglich." Foreground="#92A4BD" FontSize="12" Margin="0,5,0,10"/>
      <DataGrid x:Name="CurveTable" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False" CanUserSortColumns="False" CanUserReorderColumns="False" CanUserResizeRows="False" SelectionMode="Single" SelectionUnit="FullRow" MinHeight="82" MaxHeight="330" RowHeight="44" HeadersVisibility="Column" Background="Transparent" Foreground="#E7EDF7" BorderThickness="0" RowBackground="Transparent" AlternatingRowBackground="Transparent" GridLinesVisibility="None" Margin="0,2,0,8" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
       <DataGrid.Resources>
        <Style TargetType="DataGridColumnHeader"><Setter Property="Background" Value="Transparent"/><Setter Property="Foreground" Value="#A4B4C9"/><Setter Property="FontSize" Value="12"/><Setter Property="FontWeight" Value="Normal"/><Setter Property="Padding" Value="4,8"/><Setter Property="BorderBrush" Value="#304158"/><Setter Property="BorderThickness" Value="0,0,0,1"/></Style>
@@ -184,22 +180,20 @@
        <Style x:Key="CurveInput" TargetType="TextBox"><Setter Property="Foreground" Value="#E7EDF7"/><Setter Property="CaretBrush" Value="#E7EDF7"/><Setter Property="Background" Value="Transparent"/><Setter Property="BorderThickness" Value="0"/><Setter Property="Padding" Value="0"/><Setter Property="Margin" Value="0"/><Setter Property="VerticalContentAlignment" Value="Center"/><Setter Property="FontSize" Value="13"/></Style>
       </DataGrid.Resources>
       <DataGrid.Columns>
-       <DataGridTextColumn Header="Geschw. (°/s)" Binding="{Binding Speed, UpdateSourceTrigger=LostFocus}" ElementStyle="{StaticResource CurveValue}" EditingElementStyle="{StaticResource CurveInput}" Width="*" MinWidth="80"/>
+       <DataGridTextColumn Header="Geschw. (Counts/s)" Binding="{Binding Speed, UpdateSourceTrigger=LostFocus}" ElementStyle="{StaticResource CurveValue}" EditingElementStyle="{StaticResource CurveInput}" Width="*" MinWidth="80"/>
        <DataGridTextColumn Header="Richtung (°)" Binding="{Binding Angle, UpdateSourceTrigger=LostFocus}" ElementStyle="{StaticResource CurveValue}" EditingElementStyle="{StaticResource CurveInput}" Width="*" MinWidth="80"/>
        <DataGridTextColumn Header="Dauer (ms)" Binding="{Binding DurationMs, UpdateSourceTrigger=LostFocus}" ElementStyle="{StaticResource CurveValue}" EditingElementStyle="{StaticResource CurveInput}" Width="*" MinWidth="80"/>
       </DataGrid.Columns>
      </DataGrid>
      <WrapPanel><Button x:Name="AddCurvePoint" CommandParameter="Add" Content="Punkt"/><Button x:Name="DeleteCurvePoint" CommandParameter="Delete" Content="Punkt entfernen"/><Button x:Name="CopyCurve" CommandParameter="Copy" Content="Kopieren" ToolTip="Gesamte Tabelle der bearbeiteten Haltung kopieren"/><Button x:Name="PasteCurve" CommandParameter="Paste" Content="Einfügen" ToolTip="Tabelle der bearbeiteten Haltung durch die Zwischenablage ersetzen"/></WrapPanel>
      <TextBlock x:Name="CurveInputStatus" Text="Werte werden nach der Eingabe automatisch gespeichert · Enter, Tab oder Feld verlassen." Foreground="#92A4BD" FontSize="12" Margin="0,6,0,8"/>
-     <TextBlock Text="Die Mausausgabe rechnet °/s über die Kalibrierung dieses Spiels in Mauswerte um. Für die verwendeten Bewegungsachsen muss eine gültige ADS-Messung vorliegen." Foreground="#92A4BD" FontSize="12" Margin="0,6,0,8"/>
       </StackPanel>
       <StackPanel x:Name="CrouchingSection" Grid.Column="2">
      <TextBlock x:Name="CrouchingCurveLabel" Text="KNIEN · Kurvenverlauf" Foreground="#60CDFF" Margin="0,12,0,8"/>
      <Border Background="#11161E" CornerRadius="8" Height="360"><Canvas x:Name="CrouchingCurveCanvas" ClipToBounds="True" Background="Transparent"/></Border>
      <TextBlock Text="Eine Kurve: horizontale und vertikale Bewegung (°). Nummerierte Punkte entsprechen den Tabellenzeilen. Die Kurve wird aus den Tabellenwerten berechnet. Änderungen erfolgen ausschließlich in der Tabelle." Foreground="#92A4BD" FontSize="12" Margin="0,8,0,14"/>
      <TextBlock Text="Kurvenpunkte bearbeiten" FontWeight="SemiBold"/>
-     <TextBlock Text="Jede Zeile wird mit konstanter Geschwindigkeit für die angegebene Dauer ausgeführt, danach folgt die nächste. Richtung: 0° oben · 90° rechts · 180° unten · 270° links. 0 °/s = Pause. Dezimalpunkt oder Komma möglich." Foreground="#92A4BD" FontSize="12" Margin="0,5,0,10"/>
-     <TextBlock x:Name="CrouchingCurveMigrationHint" Foreground="#F4C77D" Margin="0,0,0,8"/>
+     <TextBlock Text="Jede Zeile wird mit konstanter Geschwindigkeit für die angegebene Dauer ausgeführt, danach folgt die nächste. Richtung: 0° oben · 90° rechts · 180° unten · 270° links. 0 Counts/s = Pause. Dezimalpunkt oder Komma möglich." Foreground="#92A4BD" FontSize="12" Margin="0,5,0,10"/>
      <DataGrid x:Name="CrouchingCurveTable" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False" CanUserSortColumns="False" CanUserReorderColumns="False" CanUserResizeRows="False" SelectionMode="Single" SelectionUnit="FullRow" MinHeight="82" MaxHeight="330" RowHeight="44" HeadersVisibility="Column" Background="Transparent" Foreground="#E7EDF7" BorderThickness="0" RowBackground="Transparent" AlternatingRowBackground="Transparent" GridLinesVisibility="None" Margin="0,2,0,8" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
       <DataGrid.Resources>
        <Style TargetType="DataGridColumnHeader"><Setter Property="Background" Value="Transparent"/><Setter Property="Foreground" Value="#A4B4C9"/><Setter Property="FontSize" Value="12"/><Setter Property="FontWeight" Value="Normal"/><Setter Property="Padding" Value="4,8"/><Setter Property="BorderBrush" Value="#304158"/><Setter Property="BorderThickness" Value="0,0,0,1"/></Style>
@@ -208,14 +202,13 @@
        <Style x:Key="CurveInput" TargetType="TextBox"><Setter Property="Foreground" Value="#E7EDF7"/><Setter Property="CaretBrush" Value="#E7EDF7"/><Setter Property="Background" Value="Transparent"/><Setter Property="BorderThickness" Value="0"/><Setter Property="Padding" Value="0"/><Setter Property="Margin" Value="0"/><Setter Property="VerticalContentAlignment" Value="Center"/><Setter Property="FontSize" Value="13"/></Style>
       </DataGrid.Resources>
       <DataGrid.Columns>
-       <DataGridTextColumn Header="Geschw. (°/s)" Binding="{Binding Speed, UpdateSourceTrigger=LostFocus}" ElementStyle="{StaticResource CurveValue}" EditingElementStyle="{StaticResource CurveInput}" Width="*" MinWidth="80"/>
+       <DataGridTextColumn Header="Geschw. (Counts/s)" Binding="{Binding Speed, UpdateSourceTrigger=LostFocus}" ElementStyle="{StaticResource CurveValue}" EditingElementStyle="{StaticResource CurveInput}" Width="*" MinWidth="80"/>
        <DataGridTextColumn Header="Richtung (°)" Binding="{Binding Angle, UpdateSourceTrigger=LostFocus}" ElementStyle="{StaticResource CurveValue}" EditingElementStyle="{StaticResource CurveInput}" Width="*" MinWidth="80"/>
        <DataGridTextColumn Header="Dauer (ms)" Binding="{Binding DurationMs, UpdateSourceTrigger=LostFocus}" ElementStyle="{StaticResource CurveValue}" EditingElementStyle="{StaticResource CurveInput}" Width="*" MinWidth="80"/>
       </DataGrid.Columns>
      </DataGrid>
      <WrapPanel><Button x:Name="CrouchingAddCurvePoint" CommandParameter="Add" Content="Punkt"/><Button x:Name="CrouchingDeleteCurvePoint" CommandParameter="Delete" Content="Punkt entfernen"/><Button x:Name="CrouchingCopyCurve" CommandParameter="Copy" Content="Kopieren" ToolTip="Gesamte Tabelle der bearbeiteten Haltung kopieren"/><Button x:Name="CrouchingPasteCurve" CommandParameter="Paste" Content="Einfügen" ToolTip="Tabelle der bearbeiteten Haltung durch die Zwischenablage ersetzen"/></WrapPanel>
      <TextBlock x:Name="CrouchingCurveInputStatus" Text="Werte werden nach der Eingabe automatisch gespeichert · Enter, Tab oder Feld verlassen." Foreground="#92A4BD" FontSize="12" Margin="0,6,0,8"/>
-     <TextBlock Text="Die Mausausgabe rechnet °/s über die Kalibrierung dieses Spiels in Mauswerte um. Für die verwendeten Bewegungsachsen muss eine gültige ADS-Messung vorliegen." Foreground="#92A4BD" FontSize="12" Margin="0,6,0,8"/>
       </StackPanel>
      </Grid>
 
@@ -226,21 +219,6 @@
     <TabItem x:Name="NewWeaponTab" Header="Waffe anlegen" Visibility="Collapsed">
      <ContentControl x:Name="NewWeaponHost" Margin="22,0,22,16" MaxWidth="600" HorizontalAlignment="Left" HorizontalContentAlignment="Stretch" MinWidth="300"/>
     </TabItem>
-    <TabItem x:Name="CalibrationTab" Visibility="Collapsed" Header="Kalibrierung"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="22">
-     <TextBlock x:Name="CalibrationTitle" Text="Spielkalibrierung" FontSize="23" FontWeight="SemiBold"/>
-     <Border Background="#3A3021" CornerRadius="8" Padding="14" Margin="0,12,0,0"><TextBlock x:Name="AdsCalibrationHint" Text="IM ADS KALIBRIEREN · Während der gesamten Messung durch das verwendete Visier zielen. Beide Achsen werden fest über 180° gemessen." Foreground="#F4C77D" FontSize="16" FontWeight="SemiBold"/></Border>
-     <TextBlock Text="Diese Kalibrierung gilt für alle Waffen des ausgewählten Spiels." Foreground="#92A4BD" Margin="0,10,0,16"/>
-     <Button x:Name="BackToRecoil" CommandParameter="Back" Content="Zurück zu Recoil" HorizontalAlignment="Left"/>
-     <WrapPanel Margin="0,8,0,0"><TextBlock Text="MAUS-DPI" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,14,0"/><TextBox x:Name="DpiInput" Text="800" Width="120" Margin="0,4,14,4"/><Button x:Name="SaveDpi" CommandParameter="Save" Content="DPI übernehmen"/></WrapPanel>
-     <TextBlock Text="Eine DPI-Änderung verwirft beide Achsenmessungen dieser Kalibrierung." Foreground="#F4C77D" FontSize="12" Margin="0,6,0,16"/>
-     <TextBlock Text="MESSACHSE · MESSWINKEL FEST 180°" FontWeight="Bold"/>
-     <ComboBox x:Name="MeasurementAxis" SelectedIndex="0" Padding="9" Margin="0,6,0,10"><ComboBoxItem Content="Horizontal · 180°"/><ComboBoxItem Content="Vertikal · 180°"/></ComboBox>
-     <TextBlock x:Name="CalibrationStatus" Text="Bereit · F8 startet die Messung" FontSize="18" Foreground="#60CDFF" Margin="0,20,0,12"/>
-     <TextBlock x:Name="CalibrationResult" FontSize="17"/>
-     <Button x:Name="CancelCalibration" CommandParameter="Cancel" Content="Messung abbrechen" HorizontalAlignment="Left" Margin="0,22,0,0"/>
-     <TextBlock Text="Im ADS bleiben. Horizontal: Ausgangsrichtung anvisieren, F8 drücken, genau 180° in die Gegenrichtung drehen und erneut F8 drücken. Vertikal: genau nach unten zielen, F8 drücken, bis genau nach oben schwenken (180°) und erneut F8 drücken. Der vertikale Blickbereich muss tatsächlich 180° ermöglichen. An der Blickgrenze sofort stoppen; zusätzliche Mausbewegung verfälscht das Ergebnis." Foreground="#92A4BD" Margin="0,18,0,0"/>
-     <TextBlock Text="F8 misst ausschließlich bei geöffnetem Reiter Kalibrierung die oben ausgewählte Kalibrierung, auch wenn du danach ins Spiel wechselst. Beim Wechsel in einen anderen Reiter wird die Messung abgebrochen. Ohne Richtungswechsel messen und keine weiteren Mäuse bewegen. Bei geänderter Spielempfindlichkeit oder Zoom neu kalibrieren; die Werte gelten für alle Waffen des Spiels. Für F8 zuerst den Fokus aus Textfeldern nehmen." Foreground="#92A4BD" Margin="0,24,0,0"/>
-    </StackPanel></ScrollViewer></TabItem>
     <TabItem x:Name="MappingTab" Header="Mapping" Visibility="Collapsed">
      <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel Margin="18,22" MaxWidth="1120">
       <DockPanel Margin="0,0,0,8">
@@ -365,7 +343,7 @@
         <StackPanel>
          <TextBlock Text="Die Tasten wählen im Game Manager die Haltung Stehen oder Knien. Die Auswahl gilt für Spiele mit aktiviertem Recoil und zugeordnetem Spielprozess im Vordergrund. Die Eingabe wird weiterhin an das Spiel weitergegeben." Foreground="#E7EDF7"/>
          <TextBlock Text="Über „Hinzufügen“ kannst du je Haltung mehrere Tastatur- oder Maustasten aufnehmen. Unter „Tastenliste bearbeiten“ kannst du Tasten ergänzen oder entfernen und die Liste speichern. Oben im Fenster lassen sich globale Haltungstasten ein- oder ausschalten." Foreground="#A4B4C9" Margin="0,6,0,0"/>
-         <TextBlock Text="F8 bleibt für die Kalibrierung reserviert. Shift wechselt die Haltung nur bei losgelassener rechter Maustaste." Foreground="#A4B4C9" Margin="0,6,0,0"/>
+         <TextBlock Text="Shift wechselt die Haltung nur bei losgelassener rechter Maustaste." Foreground="#A4B4C9" Margin="0,6,0,0"/>
         </StackPanel>
        </Border>
        <DockPanel Margin="12,5,12,4">
@@ -380,7 +358,7 @@
         <ItemsControl x:Name="CrouchingKeycaps" Style="{DynamicResource CompactStanceKeys}" VerticalAlignment="Center"/>
        </DockPanel>
        <Expander Style="{DynamicResource CompactExpander}" Header="Tastenliste bearbeiten" Margin="12,0,12,8"><StackPanel Margin="0,8,0,0">
-        <TextBlock Text="Tasten durch Kommas trennen, z. B. Leertaste, 1, Shift oder Maus 4. Für die Kommataste „Komma“ eingeben. F8 bleibt reserviert." TextWrapping="Wrap" Foreground="#A4B4C9"/>
+        <TextBlock Text="Tasten durch Kommas trennen, z. B. Leertaste, 1, Shift oder Maus 4. Für die Kommataste „Komma“ eingeben." TextWrapping="Wrap" Foreground="#A4B4C9"/>
         <WrapPanel Margin="0,5,0,0">
          <TextBlock Text="Stehen" Width="65" VerticalAlignment="Center"/><TextBox x:Name="StandingKeys" Width="230" AutomationProperties.Name="Tastenliste Stehen"/>
          <TextBlock Text="Knien" Width="65" VerticalAlignment="Center"/><TextBox x:Name="CrouchingKeys" Width="230" AutomationProperties.Name="Tastenliste Knien"/>
@@ -552,7 +530,7 @@
             <StackPanel><TextBlock Text="X · horizontal" Foreground="#A4B4C9"/><TextBox x:Name="CrosshairOffsetX" AutomationProperties.Name="Horizontaler Versatz in Pixeln" Margin="0,5,0,0"/></StackPanel>
             <StackPanel Grid.Column="2"><TextBlock Text="Y · vertikal" Foreground="#A4B4C9"/><TextBox x:Name="CrosshairOffsetY" AutomationProperties.Name="Vertikaler Versatz in Pixeln" Margin="0,5,0,0"/></StackPanel>
            </Grid>
-           <Button x:Name="CrosshairCenter" CommandParameter="Calibrate" Content="Auf Mitte zurücksetzen" HorizontalAlignment="Left" Margin="0,12,0,0"/>
+           <Button x:Name="CrosshairCenter" CommandParameter="CenterCrosshair" Content="Auf Mitte zurücksetzen" HorizontalAlignment="Left" Margin="0,12,0,0"/>
           </StackPanel>
          </Border>
          <Border Background="#171F2A" BorderBrush="#364558" BorderThickness="1" CornerRadius="12" Padding="18">

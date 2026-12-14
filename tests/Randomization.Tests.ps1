@@ -21,12 +21,12 @@ for ($i=0;$i -lt 120;$i++) {
 }
 Assert ($low -and $high -and $different) 'independent samples include addition and subtraction'
 Assert (($rows | ConvertTo-Json -Compress) -eq $original) 'sampling never mutates profile table'
-$edgeRows=@([pscustomobject]@{Speed=0;Angle=0;DurationMs=500000},[pscustomobject]@{Speed=3600;Angle=360;DurationMs=500000})
+$edgeRows=@([pscustomobject]@{Speed=0;Angle=0;DurationMs=500000},[pscustomobject]@{Speed=1000000;Angle=360;DurationMs=500000})
 for ($i=0;$i -lt 30;$i++) {
- $sample=Get-RandomizedCurve $edgeRows ([pscustomobject]@{Speed=3600;Angle=360;DurationMs=600000}) $random
- Assert (($sample | Measure-Object DurationMs -Sum).Sum -le 1000000 -and $sample[0].DurationMs -gt 0 -and $sample[1].DurationMs -gt 0 -and $sample[0].Speed -ge 0 -and $sample[1].Speed -le 3600) 'legal bounds and total duration respected'
+ $sample=Get-RandomizedCurve $edgeRows ([pscustomobject]@{Speed=1000000;Angle=360;DurationMs=600000}) $random
+ Assert (($sample | Measure-Object DurationMs -Sum).Sum -le 1000000 -and $sample[0].DurationMs -gt 0 -and $sample[1].DurationMs -gt 0 -and $sample[0].Speed -eq 0 -and $sample[1].Speed -le 1000000) 'legal bounds and total duration respected'
 }
-foreach ($value in @('-1','0','0.05','NaN','Infinity','bad','3601')) {
+foreach ($value in @('-1','0','0.05','NaN','Infinity','bad','1000001')) {
  $failed=$false
  try { $null=Read-Randomization ([pscustomobject]@{Speed=$value;Angle=0.1;DurationMs=10}) } catch { $failed=$true }
  Assert $failed 'invalid random ranges rejected'

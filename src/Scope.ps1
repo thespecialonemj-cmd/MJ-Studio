@@ -21,9 +21,6 @@ function Get-ScopeCurveProperty([string]$stance,[int]$scope) {
 
 function Get-ScopeCurve($profile,[string]$stance,[int]$scope) {
  $property=Get-ScopeCurveProperty $stance $scope
- if ($scope -ne 1 -and !$profile.$property) {
-  return [pscustomobject]@{ Speed=0.0; Angle=180.0; DurationMs=100.0 }
- }
  return $profile.$property
 }
 
@@ -75,7 +72,7 @@ function Sync-GameScope($game) {
 }
 
 function Update-ScopeHotkey([int[]]$inputs,[bool]$gameActive,[bool]$typing) {
- if (!$inputs.Count -or !$gameActive -or $typing -or $script:capturingHotkey -or $script:measuring -or $script:changelogOpen) { return }
+ if (!$inputs.Count -or !$gameActive -or $typing -or $script:capturingHotkey -or $script:changelogOpen) { return }
  $game=Current-Game
  $hasSecond=Test-SecondScopeEnabled $game
  $hasSide=Test-SideScopeEnabled $game

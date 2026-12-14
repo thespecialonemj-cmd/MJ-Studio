@@ -159,62 +159,11 @@ public static class MouseNative {
   }
   return CallNextHookEx(hook,code,message,data);
  }
- [StructLayout(LayoutKind.Sequential)] public struct Device { public ushort Page, Usage; public uint Flags; public IntPtr Target; }
- [DllImport("user32.dll", SetLastError=true)] public static extern bool RegisterRawInputDevices(Device[] devices, uint count, uint size);
- [DllImport("user32.dll")] static extern uint GetRawInputData(IntPtr raw, uint command, IntPtr data, ref uint size, uint header);
- static System.Windows.Interop.HwndSource rawSource;
- static readonly System.Windows.Interop.HwndSourceHook rawHook=OnRawInput;
- static volatile bool rawMeasuring;
- static long rawX,rawY;
- public static string RawInputError="";
- public static bool StartRawInput(IntPtr handle){
-  StopRawInput();RawInputError="";
-  var source=System.Windows.Interop.HwndSource.FromHwnd(handle);
-  if(source==null)return false;
-  source.AddHook(rawHook);rawSource=source;
-  var device=new Device{Page=1,Usage=2,Flags=0x100,Target=handle};
-  if(RegisterRawInputDevices(new Device[]{device},1,(uint)Marshal.SizeOf(typeof(Device))))return true;
-  source.RemoveHook(rawHook);rawSource=null;return false;
- }
- public static void SetRawMeasurement(bool enabled){
-  rawMeasuring=false;System.Threading.Interlocked.Exchange(ref rawX,0);System.Threading.Interlocked.Exchange(ref rawY,0);rawMeasuring=enabled;
- }
- public static long[] DrainRawDelta(){return new long[]{System.Threading.Interlocked.Exchange(ref rawX,0),System.Threading.Interlocked.Exchange(ref rawY,0)};}
- public static void StopRawInput(){
-  SetRawMeasurement(false);
-  var source=rawSource;rawSource=null;
-  if(source!=null){
-   if(!source.IsDisposed)source.RemoveHook(rawHook);
-   var device=new Device{Page=1,Usage=2,Flags=1,Target=IntPtr.Zero};RegisterRawInputDevices(new Device[]{device},1,(uint)Marshal.SizeOf(typeof(Device)));
-  }
- }
- static IntPtr OnRawInput(IntPtr hwnd,int message,IntPtr wparam,IntPtr lparam,ref bool handled){
-  // Window messages may arrive outside the PowerShell pipeline. This callback
-  // must remain entirely managed C# and never invoke a PowerShell delegate.
-  try{
-   if(message==255 && rawMeasuring && RecoilStudio.KeyboardMapping.IsGameForeground()){
-    int[] delta=ReadDelta(lparam);System.Threading.Interlocked.Add(ref rawX,delta[0]);System.Threading.Interlocked.Add(ref rawY,delta[1]);
-   }
-  }catch(Exception error){rawMeasuring=false;RawInputError=error.Message;}
-  return IntPtr.Zero;
- }
- public static int[] ReadDelta(IntPtr raw) {
-  uint size=0; uint header=(uint)(IntPtr.Size==8 ? 24 : 16);
-  if(GetRawInputData(raw,0x10000003,IntPtr.Zero,ref size,header)==uint.MaxValue) return new int[2];
-  IntPtr data=Marshal.AllocHGlobal((int)size);
-  try {
-   if(GetRawInputData(raw,0x10000003,data,ref size,header)==uint.MaxValue || size<header+24) return new int[2];
-   if(Marshal.ReadInt32(data)!=0 || (Marshal.ReadInt16(data,(int)header)&1)!=0) return new int[2];
-   return new int[] { Marshal.ReadInt32(data,(int)header+12), Marshal.ReadInt32(data,(int)header+16) };
-  } finally { Marshal.FreeHGlobal(data); }
- }
 }
 '@
 Add-Type -TypeDefinition ($nativeSource + $script:mappingNativeSource + $script:analogNativeSource) -ReferencedAssemblies @('System.dll','System.Core.dll',[Windows.Interop.HwndSource].Assembly.Location,[Windows.Threading.Dispatcher].Assembly.Location)
 $script:storage = Join-Path (Split-Path $PSScriptRoot -Parent) 'data\profiles.json'
-$script:calibrationStorage = Join-Path (Split-Path $PSScriptRoot -Parent) 'data\calibrations.json'
 . (Join-Path $PSScriptRoot 'StateStorage.ps1')
-. (Join-Path $PSScriptRoot 'Calibration.ps1')
 . (Join-Path $PSScriptRoot 'Recoil.ps1')
 . (Join-Path $PSScriptRoot 'CurveEditor.ps1')
 . (Join-Path $PSScriptRoot 'Games.ps1')
@@ -226,14 +175,7 @@ $script:refreshingGames=$false
 $script:recoilRun=$null
 $script:lastRecoilOutput=$null
 $script:recoilLatched=$false
-$script:library = [pscustomobject]@{ Version=1; Calibrations=@() }
-$script:activeCalibrationId = ''
-$script:refreshingCalibrations = $false
 $script:stance = 'Standing'
-$script:measuring = $false
-$script:rawX = [long]0
-$script:rawY = [long]0
-$script:measurement = $null
 $script:previous = @{}
 $script:loadingCurve=$false
 $script:curveInputInvalid=$false
@@ -249,7 +191,7 @@ $script:stanceKeyAliases=New-StanceKeyAliases
 . (Join-Path $PSScriptRoot 'Autoclicker.ps1')
 . (Join-Path $PSScriptRoot 'GlobalToggleHotkeys.ps1')
 function New-Profile([string]$name) {
- return [pscustomobject]@{ Id=[guid]::NewGuid().ToString(); Name=$name; CalibrationId=''; GameId=''; Standing=@([pscustomobject]@{ Speed=5.0; Angle=180.0; DurationMs=1000.0 }); Crouching=@([pscustomobject]@{ Speed=3.0; Angle=180.0; DurationMs=1000.0 }) }
+ return [pscustomobject]@{ Id=[guid]::NewGuid().ToString(); Name=$name; GameId=''; Standing=@(); Crouching=@() }
 }
 function Save-State {
  $game=Current-Game
@@ -260,9 +202,8 @@ function Save-State {
  $changed=$remember -and (!$entry -or $previous -ne $weaponId)
  if ($changed) { $game | Add-Member -NotePropertyName LastActiveWeaponId -NotePropertyValue $weaponId -Force }
  try {
-  $libraryJson=$script:library | ConvertTo-Json -Depth 12
   $profilesJson=$script:state | ConvertTo-Json -Depth 12
-  [RecoilStudio.StateFiles]::SavePair($script:calibrationStorage,$libraryJson,$script:storage,$profilesJson)
+  [RecoilStudio.StateFiles]::WriteJson($script:storage,$profilesJson)
  } catch {
   if ($changed) {
    if ($entry) { $game.LastActiveWeaponId=$previous }
@@ -278,7 +219,6 @@ function Read-Keys([string]$value,[switch]$DisplayNames) {
  $resolved=foreach ($token in $keys) {
   $key=if ($DisplayNames) { Resolve-StanceKeyName $token } else { $token }
   if (!$key -or !$script:keyMap.ContainsKey($key)) { throw "Unbekannte Taste: $token" }
-  if ($key -eq 'F8') { throw 'F8 ist für die Kalibrierung reserviert.' }
   $key
  }
  return $resolved | Select-Object -Unique
@@ -289,46 +229,23 @@ function Notify-Error($errorRecord) {
  [System.Windows.MessageBox]::Show([string]$cause.Message,$title) | Out-Null
 }
 $script:state = [pscustomobject]@{
- Version=4; StandingKeys=@('Space','D1','Shift'); CrouchingKeys=@('Ctrl','C')
+ Version=5; StandingKeys=@('Space','D1','Shift'); CrouchingKeys=@('Ctrl','C')
  Games=@(); Profiles=@(); ActiveGameId=''; ActiveId=''
 }
 try {
- Restore-MissingStateFile $script:calibrationStorage 'Calibration'
- Restore-MissingStateFile $script:storage 'Profiles'
+ Restore-MissingStateFile $script:storage
 } catch { [System.Windows.MessageBox]::Show("Konfigurationsdateien konnten nicht wiederhergestellt werden. Details: $($_.Exception.Message)", 'Start abgebrochen') | Out-Null; exit 1 }
-if (Test-Path -LiteralPath $script:calibrationStorage) {
- try {
-  $script:library = [RecoilStudio.StateFiles]::ReadText($script:calibrationStorage) | ConvertFrom-Json
-  if ($script:library.Version -ne 1 -or $null -eq $script:library.Calibrations) { throw 'Unbekanntes Kalibrierungsformat.' }
-  foreach ($calibration in $script:library.Calibrations) { $calibration.PSObject.Properties.Remove('ImageScale') }
- } catch { [System.Windows.MessageBox]::Show("Kalibrierungsdatei konnte nicht geladen werden. Sie wird nicht ueberschrieben. Details: $($_.Exception.Message)", 'Start abgebrochen') | Out-Null; exit 1 }
-}
 if (Test-Path -LiteralPath $script:storage) {
  try {
   $loaded = [RecoilStudio.StateFiles]::ReadText($script:storage) | ConvertFrom-Json
-  if ($loaded.Version -notin @(1,2,3,4) -or ($loaded.Version -lt 4 -and @($loaded.Profiles).Count -lt 1) -or
-      ($loaded.Version -eq 4 -and ($loaded.Games -isnot [array] -or $loaded.Profiles -isnot [array]))) { throw 'Unbekanntes Profilformat.' }
+  if ($loaded.Version -in @(1,2,3,4)) { throw 'Bitte diese Installation mit Updater.exe aktualisieren, um die Profile auf Counts/s umzustellen.' }
+  if ($loaded.Version -ne 5 -or $loaded.Games -isnot [array] -or $loaded.Profiles -isnot [array]) { throw 'Unbekanntes Profilformat.' }
   $null = Read-Keys ($loaded.StandingKeys -join ',')
   $null = Read-Keys ($loaded.CrouchingKeys -join ',')
   foreach ($key in $loaded.StandingKeys) { if ($loaded.CrouchingKeys -contains $key) { throw 'Doppelte Haltungstaste.' } }
-  if ($loaded.Version -eq 1) {
-   $backup = "$script:storage.v1.bak"
-   if (!(Test-Path -LiteralPath $backup)) { Copy-Item -LiteralPath $script:storage -Destination $backup }
-   Convert-LegacyCalibrations $loaded $script:library
-  }
-  if ($loaded.Version -eq 2) {
-   $backup="$script:storage.before-table.bak"
-   if (!(Test-Path -LiteralPath $backup)) { Copy-Item -LiteralPath $script:storage -Destination $backup }
-   Convert-LegacyCurveState $loaded $script:library
-  }
   $script:state = $loaded
  } catch { [System.Windows.MessageBox]::Show("Profildatei konnte nicht geladen werden. Sie wird nicht ueberschrieben. Details: $($_.Exception.Message)", 'Start abgebrochen') | Out-Null; exit 1 }
 }
-if ($script:state.Version -ne 4 -and (Test-Path -LiteralPath $script:storage)) {
- $backup="$script:storage.before-games.bak"
- if (!(Test-Path -LiteralPath $backup)) { Copy-Item -LiteralPath $script:storage -Destination $backup }
-}
-Convert-ToGameState $script:state $script:library
 $null=Clear-LegacyGameIcons $script:state
 foreach ($game in $script:state.Games) { $null=Initialize-GameFolders $game }
 foreach ($game in $script:state.Games) {
@@ -339,7 +256,6 @@ foreach ($game in $script:state.Games) {
  if (!$game.PSObject.Properties['UseRecoil']) { Set-GameRecoilEnabled $game $true }
  if (!$game.PSObject.Properties['ProcessPath']) { $game | Add-Member ProcessPath '' }
 }
-foreach ($profile in $script:state.Profiles) { $null=Complete-LegacyCurveConversion $profile $script:library }
 Initialize-RecoilSettings $script:state
 [xml]$xml = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'MainWindow.xaml') -Raw -Encoding UTF8
 $reader = New-Object System.Xml.XmlNodeReader $xml
@@ -363,7 +279,6 @@ try {
 } finally { $logoStream.Dispose() }
 function Current-Profile { return @($script:state.Profiles | Where-Object Id -eq $script:state.ActiveId)[0] }
 function Current-Game { return @($script:state.Games | Where-Object Id -eq $script:state.ActiveGameId)[0] }
-function Current-Calibration { return @($script:library.Calibrations | Where-Object Id -eq $script:activeCalibrationId)[0] }
 function Stop-Recoil([string]$message = 'Gestoppt · Maustaste loslassen',[double]$now=-1) {
  $run=$script:recoilRun
  if ($run) {
@@ -385,7 +300,7 @@ function Send-RecoilMovement([int]$x, [int]$y) {
  if (![MouseNative]::MoveRelative($x,$y)) { throw 'Windows hat die Mausausgabe abgelehnt.' }
 }
 function Test-RecoilOutputAllowed {
- return [bool]($RecoilEnabled.IsChecked -and $ProfilesTab.IsSelected -and $RecoilTab.IsSelected -and !$window.IsActive -and !$script:changelogOpen -and !$script:capturingHotkey -and !$script:measuring -and !$script:curveInputInvalid -and !$script:randomInputInvalid -and (Test-GameRecoilEnabled (Current-Game)) -and (Test-GameProcessForeground))
+ return [bool]($RecoilEnabled.IsChecked -and $ProfilesTab.IsSelected -and $RecoilTab.IsSelected -and !$window.IsActive -and !$script:changelogOpen -and !$script:capturingHotkey -and !$script:curveInputInvalid -and !$script:randomInputInvalid -and (Test-GameRecoilEnabled (Current-Game)) -and (Test-GameProcessForeground))
 }
 function Update-Recoil([bool]$bothHeld, [bool]$allowed, [IntPtr]$foreground, [double]$now) {
  if (!$bothHeld) {
@@ -404,15 +319,13 @@ function Update-Recoil([bool]$bothHeld, [bool]$allowed, [IntPtr]$foreground, [do
   $profile=Current-Profile
   if (!$profile) { return }
   $scope=Get-ActiveScope
-  if ($scope -eq 1 -and $profile.LegacyCounts -and @($profile.LegacyCounts.($script:stance)).Count) { throw 'Alte Kurve noch nicht umgerechnet. Bitte dem Profil zuerst eine vollständige Kalibrierung zuordnen oder eine neue Tabellenkurve speichern.' }
-  $calibration=@($script:library.Calibrations | Where-Object Id -eq (Current-Game).CalibrationId)[0]
   $rows=@(Get-ScopeCurve $profile $script:stance $scope)
-  if ($scope -ne 1 -and !@($rows | Where-Object Speed -gt 0).Count) {
+  if (!$rows.Count -or ($scope -ne 1 -and !@($rows | Where-Object Speed -gt 0).Count)) {
    $RecoilStatus.Text='Keine Bewegung für dieses Scope und diese Haltung eingestellt'
    return
   }
   $sample=Get-RandomizedCurve $rows $profile.Randomization
-  $points=Convert-CurveToCounts $sample $calibration
+  $points=Convert-CurveToCounts $sample
   $script:recoilRun=[pscustomobject]@{
    ProfileId=$profile.Id; Stance=$script:stance; Scope=$scope; Foreground=$foreground; Start=$now
    Playback=(New-RecoilPlayback $points); Sample=$sample; Point=0; Speed=$null
@@ -442,40 +355,6 @@ $RecoilEnabled.Add_Checked({
  $RecoilStatus.Text='Bereit · Links + Rechts halten'
 })
 $window.Add_Activated({ Stop-Recoil; $script:recoilLatched=$true })
-function Stop-Measurement([string]$message = 'Bereit · F8 startet die Messung') {
- if ($script:measuring) { [MouseNative]::StopRawInput() }
- $script:measuring=$false; $script:measurement=$null
- $CalibrationStatus.Text=$message
-}
-function Refresh-Calibration {
- $c=Current-Calibration
- $complete=$null -ne $c
- foreach ($axis in @('Horizontal','Vertical')) {
-  $factor=if ($c -and $c.$axis) { [double]$c.$axis.CountsPerDegree } else { 0.0 }
-  if ($factor -le 0 -or [double]::IsNaN($factor) -or [double]::IsInfinity($factor)) { $complete=$false }
- }
- $CalibrationWarning.Visibility=if ($complete -or !$ProfilesTab.IsSelected -or $NewGameTab.IsSelected -or !(Test-GameRecoilEnabled (Current-Game))) { [Windows.Visibility]::Collapsed } else { [Windows.Visibility]::Visible }
- $DpiInput.IsEnabled=$null -ne $c; $SaveDpi.IsEnabled=$null -ne $c
-
- if (!$c) { $DpiInput.Text='800'; $CalibrationResult.Text='Noch keine Kalibrierung ausgewählt. Bitte eine Kalibrierung erstellen.'; return }
- $CalibrationTitle.Text='Kalibrierung für '+(Current-Game).Name; $DpiInput.Text=[string]$c.Dpi
- $lines=@()
- foreach ($axis in @('Horizontal','Vertical')) {
-  $label=if ($axis -eq 'Horizontal') { 'Horizontal' } else { 'Vertikal' }
-  $m=$c.$axis
-  if ($m) {
-   $measuredDegrees=if ($m.Degrees) { $m.Degrees } else { 360 }
-   $lines+=('{0}: {1:N2} Zählwerte/Grad · {2:N2} cm/180° · Gemessen über {3}°' -f $label,$m.CountsPerDegree,($m.CountsPerDegree*180.0/$c.Dpi*2.54),$measuredDegrees)
-  }
-  else { $lines+=($label + ': noch nicht gemessen') }
- }
- $CalibrationResult.Text=$lines -join "`r`n"
-}
-function Refresh-CalibrationLists {
- $g=Current-Game
- $script:activeCalibrationId=if ($g) { $g.CalibrationId } else { '' }
- Refresh-Calibration
-}
 . (Join-Path $PSScriptRoot 'CurveView.ps1')
 . (Join-Path $PSScriptRoot 'StanceEditors.ps1')
 . (Join-Path $PSScriptRoot 'WindowSizing.ps1')
@@ -503,15 +382,14 @@ function Refresh-Profile {
   if ($FireRateInput.Text) {
    try { $ShotIntervalOutput.Text=(Get-ShotInterval $FireRateInput.Text).ToString('0') } catch { $FireRateStatus.Text=$_.Exception.Message; $FireRateStatus.Foreground='#F4C77D' }
   }
-  if (!$p) { $ProfileTitle.Text='Noch keine Waffe angelegt'; Refresh-CalibrationLists; return }
+  if (!$p) { $ProfileTitle.Text='Noch keine Waffe angelegt'; return }
   $ProfileTitle.Text=$p.Name
-  Refresh-CalibrationLists
  } finally { $script:loadingCurve=$false }
 }
 function Set-ActiveWeapon([string]$id) {
  Close-NewWeaponForm
  Commit-CurveTable
- Stop-Recoil; $script:recoilLatched=$true; Stop-Measurement
+ Stop-Recoil; $script:recoilLatched=$true
  $script:state.ActiveId=$id
  $p=Current-Profile
  $ActiveWeapon.Text=if ($p) { 'Aktiv: '+(Current-Game).Name+' / '+$p.Name } else { 'Keine Waffe aktiv' }
@@ -570,13 +448,12 @@ function Refresh-GameRecoilVisibility {
  Sync-GameScope $game
  $enabled=Test-GameRecoilEnabled $game
  $visibility=if($enabled){[Windows.Visibility]::Visible}else{[Windows.Visibility]::Collapsed}
- foreach($control in @($RecoilTab.Content,$CalibrationTab.Content,$BackFromMapping,$ActiveWeapon,$RecoilEnabled,$RecoilStatus,$ActiveStancePanel)){$control.Visibility=$visibility}
+ foreach($control in @($RecoilTab.Content,$BackFromMapping,$ActiveWeapon,$RecoilEnabled,$RecoilStatus,$ActiveStancePanel)){$control.Visibility=$visibility}
  Refresh-WeaponCardVisibility $enabled
  if(!$enabled){
-  Stop-Recoil;Stop-Measurement;Close-NewWeaponForm;$script:recoilLatched=$true
+  Stop-Recoil;Close-NewWeaponForm;$script:recoilLatched=$true
   Hide-WeaponOverlay
   Hide-RecoilOverlay
-  $CalibrationWarning.Visibility='Collapsed'
   $GameTabs.SelectedItem=$MappingTab
  }
 }
@@ -584,7 +461,7 @@ function Select-Game([string]$id) {
  Commit-CurveTable
  Hide-CrosshairOverlay
  Close-NewWeaponForm
- Stop-Recoil; Stop-Measurement; $script:recoilLatched=$true
+ Stop-Recoil; $script:recoilLatched=$true
  $script:state.ActiveGameId=$id; $GameTabs.SelectedItem=$RecoilTab; Refresh-Games; Save-State
 }
 $StandingKeys.Add_TextChanged({ $StandingKeycaps.ItemsSource=@(Get-StanceKeycapLabels $StandingKeys.Text) })
@@ -598,7 +475,6 @@ $ProfileList.Add_SelectionChanged({ if (!$script:refreshingProfiles -and $Profil
 . (Join-Path $PSScriptRoot 'WeaponProfileEditor.ps1')
 . (Join-Path $PSScriptRoot 'GameEditor.ps1')
 $AddGame.Add_Click({ try { Show-GameEditor $false } catch { Notify-Error $_ } })
-$BackToRecoil.Add_Click({ $GameTabs.SelectedItem=$RecoilTab })
 foreach ($inputControl in @($RandomSpeedInput,$RandomAngleInput,$RandomDurationInput)) {
  $inputControl.Add_TextChanged({ Save-RandomizationInputs })
 }
@@ -628,78 +504,25 @@ $SaveKeys.Add_Click({ try {
  $StandingKeys.Text=Format-StanceKeyText $standing
  $CrouchingKeys.Text=Format-StanceKeyText $crouching
 } catch { Notify-Error $_ } })
-function Commit-Dpi {
- $dpi=0
- if (![int]::TryParse($DpiInput.Text,[ref]$dpi) -or $dpi -lt 50 -or $dpi -gt 100000) { throw 'DPI muss eine ganze Zahl zwischen 50 und 100000 sein.' }
- $c=Current-Calibration
- if (!$c) { throw 'Bitte zuerst eine Kalibrierung erstellen oder auswaehlen.' }
- if ($c.Dpi -ne $dpi) { $c.Dpi=$dpi; $c.Horizontal=$null; $c.Vertical=$null; Refresh-Calibration }
- Save-State
-}
-$MeasurementAxis.Add_SelectionChanged({ Stop-Measurement })
-$DpiInput.Add_TextChanged({ if ($script:measuring) { Stop-Measurement 'DPI geändert · Messung abgebrochen' } })
-$SaveDpi.Add_Click({ try { if ($script:measuring) { throw 'Bitte zuerst die Messung beenden.' }; Commit-Dpi } catch { Notify-Error $_ } })
-$CancelCalibration.Add_Click({ Stop-Measurement 'Messung abgebrochen · F8 startet erneut' })
 $GameTabs.Add_SelectionChanged({ param($sender,$eventArgs)
  if ([object]::ReferenceEquals($eventArgs.Source,$GameTabs)) {
   $recoilEnabled=Test-GameRecoilEnabled (Current-Game)
   if ($eventArgs.RemovedItems -contains $NewGameTab) { Close-GameCreation }
   if (!$recoilEnabled -and !$MappingTab.IsSelected -and !$NewGameTab.IsSelected) { $GameTabs.SelectedItem=$MappingTab; return }
   $GameHeader.Visibility=if ($NewGameTab.IsSelected) { 'Collapsed' } else { 'Visible' }
-  Refresh-Calibration
   if ($eventArgs.RemovedItems -contains $NewWeaponTab -and $script:weaponDraft) { Close-NewWeaponForm }
   Refresh-WeaponCardVisibility $recoilEnabled
-  Stop-Recoil; $script:recoilLatched=$true; Stop-Measurement; Update-MappingContext
+  Stop-Recoil; $script:recoilLatched=$true; Update-MappingContext
  }
 })
 $MainTabs.Add_SelectionChanged({ param($sender,$eventArgs)
  # Ignore bubbled selection events from lists and combo boxes inside a tab.
  if ([object]::ReferenceEquals($eventArgs.Source,$MainTabs) -and !$ProfilesTab.IsSelected) { Stop-Recoil; $script:recoilLatched=$true }
  if ([object]::ReferenceEquals($eventArgs.Source,$MainTabs)) {
-  Commit-CurveTable; Refresh-Calibration
+  Commit-CurveTable
   Update-MappingContext
-  Stop-Measurement 'Messung abgebrochen · Zum Messen den Reiter Kalibrierung öffnen'
  }
 })
-function Start-CalibrationInput {
- $handle=[Windows.Interop.WindowInteropHelper]::new($window).EnsureHandle()
- return [MouseNative]::StartRawInput($handle)
-}
-function Toggle-Measurement {
- if (!$ProfilesTab.IsSelected -or !$CalibrationTab.IsSelected -or !(Test-GameRecoilEnabled (Current-Game)) -or !(Test-GameProcessForeground)) { return }
- if (!$script:measuring) {
-  Stop-Recoil; $script:recoilLatched=$true
-  $axis=if ($MeasurementAxis.SelectedIndex -eq 1) { 'Vertical' } else { 'Horizontal' }
-  $degrees=180.0
-  Commit-Dpi
-  $c=Current-Calibration
-  if (!(Start-CalibrationInput)) {
-   $CalibrationStatus.Text='Rohe Mausaufnahme konnte nicht gestartet werden.'
-   return
-  }
-  $script:measurement=[pscustomobject]@{ Id=$c.Id; Axis=$axis; Degrees=$degrees; Dpi=$c.Dpi }
-  $script:rawX=0; $script:rawY=0; $script:measuring=$true
-  [MouseNative]::SetRawMeasurement($true)
-  $direction=if ($axis -eq 'Vertical') { 'vertikal' } else { 'horizontal' }
-  $CalibrationStatus.Text=('Messung: {0} · Im ADS {1}° {2} drehen, dann F8' -f $c.Name,$degrees,$direction)
- } else {
-  $measurement=$script:measurement
-  $delta=[MouseNative]::DrainRawDelta();$script:rawX+=$delta[0];$script:rawY+=$delta[1]
-  $count=if ($measurement.Axis -eq 'Vertical') { $script:rawY } else { $script:rawX }
-  Stop-Measurement
-  $result=New-AxisMeasurement $count $measurement.Dpi
-  $c=@($script:library.Calibrations | Where-Object Id -eq $measurement.Id)[0]
-  if (!$c) { throw 'Die Kalibrierung ist nicht mehr vorhanden.' }
-  $c.($measurement.Axis)=$result
-  $convertedCurrent=$false
-  foreach ($profile in @($script:state.Profiles | Where-Object CalibrationId -eq $c.Id)) {
-   if ((Complete-LegacyCurveConversion $profile $script:library) -and $profile.Id -eq $script:state.ActiveId) { $convertedCurrent=$true }
-  }
-  Save-State
-  if ($convertedCurrent) { Refresh-Profile } else { Refresh-Calibration }
-  $CalibrationStatus.Text='Messung gespeichert · Für alle zugeordneten Profile verfügbar'
- }
-}
 . (Join-Path $PSScriptRoot 'WeaponOverlay.ps1')
 . (Join-Path $PSScriptRoot 'Crosshair.ps1')
 $window.Add_SourceInitialized({
@@ -717,25 +540,12 @@ function Invoke-GameManagerTick {
   $gameActive=Test-GameProcessForeground
   $gameUsesRecoil=Test-GameRecoilEnabled $game
   $GameProcessStatus.Text=if($gameActive){'Spielprozess aktiv'}elseif($game.ProcessPath){'Ausgabe pausiert · Spiel nicht im Vordergrund'}else{'Prozess zuordnen · Ausgabe gesperrt'}
-  if($script:measuring -and !$gameActive){Stop-Measurement 'Spiel nicht im Vordergrund · Messung abgebrochen'}
-  if ($script:measuring) {
-   if ([MouseNative]::RawInputError) {
-    $failure=[MouseNative]::RawInputError
-    Stop-Measurement ('Messung gestoppt · '+$failure)
-   } else {
-    $delta=[MouseNative]::DrainRawDelta()
-    $script:rawX+=$delta[0]; $script:rawY+=$delta[1]
-   }
-  }
   if ([RecoilStudio.KeyboardMapping]::LastError) { $MappingStatus.Text=[RecoilStudio.KeyboardMapping]::LastError; $MappingStatus.Foreground='#F4C77D' }
   $InputDisplay.Text=if ($labels.Count) { $labels -join ' + ' } else { 'Keine Taste gedrückt' }
   $pressed=@{}
   $inputEvents=[MouseNative]::DrainInputEvents()
   foreach ($code in $inputEvents) { if ($code -gt 0) { $pressed[$code]=$true } }
   $typing=$window.IsActive -and [Windows.Input.Keyboard]::FocusedElement -is [Windows.Controls.TextBox]
-  if ($gameUsesRecoil -and $ProfilesTab.IsSelected -and $CalibrationTab.IsSelected -and $pressed[119] -and !$typing -and !$script:capturingHotkey) {
-   Toggle-Measurement
-  }
   if ($gameUsesRecoil -and $gameActive -and $inputEvents.Count) {
    $togglePressed=$pressed
    if ($inputEvents -contains [MouseNative]::ShiftPressedWhileAiming) {
@@ -777,7 +587,7 @@ function Invoke-GameManagerTick {
   Hide-RecoilOverlay
   Stop-Autoclicker
   Stop-AnalogMovement
-  Stop-Recoil; $script:recoilLatched=$true; Stop-Measurement 'Messung gestoppt · Eingabe prüfen'
+  Stop-Recoil; $script:recoilLatched=$true
   $Status.Text=$failure
  }
 }
@@ -785,7 +595,7 @@ $script:timer = New-Object Windows.Threading.DispatcherTimer
 $script:timer.Interval=[TimeSpan]::FromMilliseconds(16)
 $script:timer.Add_Tick({ Invoke-GameManagerTick })
 $window.Add_Closing({ try { Commit-CurveTable } catch { $Status.Text=$_.Exception.Message } })
-$window.Add_Closed({ Stop-AnalogMovement; Close-CrosshairOverlay; Close-WeaponOverlay; Stop-Autoclicker; Stop-Recoil; Close-RecoilOverlay; $script:timer.Stop(); [MouseNative]::StopKeys(); [MouseNative]::StopRawInput(); if ($script:titleIcon) { [MouseNative]::DestroyIcon($script:titleIcon) | Out-Null; $script:titleIcon=[IntPtr]::Zero } })
+$window.Add_Closed({ Stop-AnalogMovement; Close-CrosshairOverlay; Close-WeaponOverlay; Stop-Autoclicker; Stop-Recoil; Close-RecoilOverlay; $script:timer.Stop(); [MouseNative]::StopKeys(); if ($script:titleIcon) { [MouseNative]::DestroyIcon($script:titleIcon) | Out-Null; $script:titleIcon=[IntPtr]::Zero } })
 if (!@($script:state.Games | Where-Object Id -eq $script:state.ActiveGameId).Count) {
  $firstGame=$script:state.Games | Select-Object -First 1
  $script:state.ActiveGameId=[string]$firstGame.Id

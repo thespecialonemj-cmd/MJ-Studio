@@ -40,22 +40,18 @@ try {
  $editorPath=Join-Path $testRoot 'src\GameEditor.ps1'
  (Get-Content $editorPath -Raw -Encoding UTF8).Replace('$dialog.Owner=$window','$dialog.ShowInTaskbar=$false') | Set-Content $editorPath -Encoding UTF8
  $rows=@([pscustomobject]@{Speed=10;Angle=180;DurationMs=100})
- $fixture=[pscustomobject]@{Version=3;StandingKeys=@('Space');CrouchingKeys=@('C');ActiveId='one';Profiles=@(
-  [pscustomobject]@{Id='one';Name='M4';CalibrationId='shared';Standing=$rows;Crouching=$rows},
-  [pscustomobject]@{Id='two';Name='AK';CalibrationId='shared';Standing=$rows;Crouching=$rows})}
+ $fixture=[pscustomobject]@{Version=5;ActiveGameId='wardogs';Games=@([pscustomobject]@{Id='wardogs';Name='Wardogs';Icon='';ProcessPath='';Mappings=@()});StandingKeys=@('Space');CrouchingKeys=@('C');ActiveId='one';Profiles=@(
+  [pscustomobject]@{Id='one';Name='M4';GameId='wardogs';Standing=$rows;Crouching=$rows},
+  [pscustomobject]@{Id='two';Name='AK';GameId='wardogs';Standing=$rows;Crouching=$rows})}
  $fixture | Add-Member RecoilOverlayToggleKey 'F11'
  $fixture | Add-Member Analog ([pscustomobject]@{Enabled=$true;Controller=0;ToleranceDegrees=22;SneakKey='Ctrl'})
  $fixture | Add-Member AnalogMovement ([pscustomobject]@{Enabled=$false;ControllerSlot=0;ToleranceDegrees=15;SneakKeys=@()})
  $fixture | Add-Member ControllerHiding ([pscustomobject]@{SelectedDevice='old-device';OwnedPaths=@()})
  $fixture | ConvertTo-Json -Depth 12 | Set-Content -LiteralPath (Join-Path $testRoot 'data\profiles.json') -Encoding UTF8
- [pscustomobject]@{Version=1;Calibrations=@([pscustomobject]@{Id='shared';Name='Wardogs';Dpi=800;Horizontal=$null;Vertical=$null})} | ConvertTo-Json -Depth 12 | Set-Content -LiteralPath (Join-Path $testRoot 'data\calibrations.json') -Encoding UTF8
- [IO.File]::Move((Join-Path $testRoot 'data\calibrations.json'),(Join-Path $testRoot 'data\calibrations.json.tmp'))
  . (Join-Path $testRoot 'src\App.ps1')
  $originalProcessGate=(Get-Item Function:Test-GameProcessForeground).ScriptBlock
  $script:testGameForeground=$true
  function Test-GameProcessForeground {return $script:testGameForeground}
- # RawInput.Tests owns native registration. This fixture supplies measured deltas.
- function Start-CalibrationInput {return $true}
  & {
   $game=Current-Game
   $savedRecoil=$game.UseRecoil
@@ -121,7 +117,8 @@ try {
    } finally { [MouseNative]::TrackButton($code,$false); $case.CheckBox.IsChecked=$before }
   }
   Assert ($RecoilStatus.Text -like 'Bereit*' -and $state.WeaponOverlayEnabled -and !$state.RecoilOverlayEnabled) 'toggle hotkeys use the normal checkbox handlers'
-  Assert-Throws { Set-GlobalToggleHotkey 'MouseOutputToggleKey' 'F8' } 'reserved calibration key cannot be assigned'
+  Set-GlobalToggleHotkey 'MouseOutputToggleKey' 'F8'
+  Assert ($state.MouseOutputToggleKey -eq 'F8') 'F8 can be assigned'
   Click $RemoveMouseOutputToggleKey
   Assert (!$state.MouseOutputToggleKey -and !$RemoveMouseOutputToggleKey.IsEnabled) 'removing a hotkey clears the persisted assignment and updates the row'
   Click $RemoveRecoilOverlayToggleKey
@@ -280,13 +277,13 @@ try {
    Assert ($overlayState.RecoilOverlayEnabled -and $overlayState.RecoilOverlayPosition.X -eq 0.1 -and $overlayState.WeaponOverlayPosition.X -eq 1) 'recoil overlay keeps independent persisted settings'
    $WeaponOverlayEnabled.IsChecked=$false
    Update-RecoilOverlay $true $fixtureHandle 20
-   Assert ($script:recoilOverlay.Window.IsVisible -and !$script:weaponOverlay.Window.IsVisible -and $script:recoilOverlay.Point.Text -eq 'Punkt 2' -and $script:recoilOverlay.Speed.Text -eq ('{0:0.##} °/s' -f 12.34)) 'separate overlay shows the live point and speed with the mini overlay off'
+   Assert ($script:recoilOverlay.Window.IsVisible -and !$script:weaponOverlay.Window.IsVisible -and $script:recoilOverlay.Point.Text -eq 'Punkt 2' -and $script:recoilOverlay.Speed.Text -eq ('{0:0.##} Counts/s' -f 12.34)) 'separate overlay shows the live point and speed with the mini overlay off'
    Assert ($script:recoilOverlay.Time.Visibility -eq 'Collapsed') 'elapsed time is optional'
    $oldLeft=$script:recoilOverlay.Window.Left
    Set-RecoilOverlayPosition ([pscustomobject]@{X=0.9;Y=0.9})
    $script:recoilRun.Speed=0
    Update-RecoilOverlay $true $fixtureHandle 21
-   Assert ($script:recoilOverlay.Window.Left -gt $oldLeft -and $script:recoilOverlay.Speed.Text -eq '0 °/s') 'saved position moves the live overlay and pause displays zero'
+   Assert ($script:recoilOverlay.Window.Left -gt $oldLeft -and $script:recoilOverlay.Speed.Text -eq '0 Counts/s') 'saved position moves the live overlay and pause displays zero'
    Set-RecoilOverlayPosition $state.RecoilOverlayPosition $true
    Set-GlobalToggleHotkey 'RecoilOverlayToggleKey' 'MouseX1'
    Update-RecoilOverlay $true $fixtureHandle 22
@@ -296,7 +293,7 @@ try {
    Stop-Recoil -now 23
    Update-RecoilOverlay $true $fixtureHandle 23
    Update-RecoilOverlay $true $fixtureHandle 200
-   Assert ($script:recoilOverlay.Window.IsVisible -and $script:recoilOverlay.Point.Text -eq 'Punkt 2' -and $script:recoilOverlay.Speed.Text -eq '0 °/s' -and $script:recoilOverlay.Time.Text -eq 'Zeit: 15 ms') 'point, speed and timer remain frozen after playback'
+   Assert ($script:recoilOverlay.Window.IsVisible -and $script:recoilOverlay.Point.Text -eq 'Punkt 2' -and $script:recoilOverlay.Speed.Text -eq '0 Counts/s' -and $script:recoilOverlay.Time.Text -eq 'Zeit: 15 ms') 'point, speed and timer remain frozen after playback'
    Update-GlobalToggleHotkeys @{5=$true}
    Update-RecoilOverlay $true $fixtureHandle 202
    $saved=Get-Content -LiteralPath $storage -Raw -Encoding UTF8 | ConvertFrom-Json
@@ -313,7 +310,7 @@ try {
    Assert ($RecoilOverlayEnabled.IsChecked -and $saved.RecoilOverlayEnabled -and $script:recoilOverlay.Window.IsVisible -and $script:recoilOverlay.Time.Text -eq 'Zeit: 15 ms') 'hotkey re-enables from unchecked and restores the last result'
    $script:recoilRun=[pscustomobject]@{Foreground=$fixtureHandle;Point=1;Speed=20;Start=205}
    Update-RecoilOverlay $true $fixtureHandle 205
-   Assert ($script:recoilOverlay.Point.Text -eq 'Punkt 1' -and $script:recoilOverlay.Speed.Text -eq '20 °/s' -and $script:recoilOverlay.Time.Text -eq 'Zeit: 0 ms') 'new run replaces the previous output immediately'
+   Assert ($script:recoilOverlay.Point.Text -eq 'Punkt 1' -and $script:recoilOverlay.Speed.Text -eq '20 Counts/s' -and $script:recoilOverlay.Time.Text -eq 'Zeit: 0 ms') 'new run replaces the previous output immediately'
    Stop-Recoil -now 207
    Update-RecoilOverlay $false $fixtureHandle 208
    Assert (!$script:recoilOverlay.Window.IsVisible) 'focus loss hides the overlay'
@@ -352,12 +349,11 @@ try {
  }
  Assert ([RecoilStudio.GameProcess]::ImagePath([uint32]$PID) -like '*.exe') 'limited-information process path can be read without elevation'
  Assert (!(& $originalProcessGate)) 'real process gate stays closed for game without association'
- Assert ((Test-Path -LiteralPath (Join-Path $testRoot 'data\calibrations.json')) -and (Test-Path -LiteralPath (Join-Path $testRoot 'data\calibrations.json.tmp'))) 'startup recovers interrupted calibration save while preserving temporary original'
- Assert ($state.Version -eq 4 -and $state.Games.Count -eq 1) 'old profiles migrate into games'
+ Assert ($state.Version -eq 5 -and $state.Games.Count -eq 1) 'Counts/s game state is loaded'
  Assert (!$state.PSObject.Properties['Analog'] -and !$state.PSObject.Properties['ControllerHiding']) 'startup removes obsolete controller configuration'
- Assert ($state.Profiles.Count -eq 2 -and $state.Profiles[0].Standing[0].Speed -eq 10) 'migration preserves both weapons and curves'
- Assert ($state.Games[0].Name -eq 'Wardogs' -and $state.Games[0].CalibrationId -eq 'shared') 'game derives name and shared calibration from existing data'
- Assert (Test-Path -LiteralPath "$storage.before-games.bak") 'original state backed up before migration'
+ Assert ($state.Profiles.Count -eq 2 -and $state.Profiles[0].Standing[0].Speed -eq 10) 'startup preserves both weapons and Counts/s curves'
+ Assert ($state.Games[0].Name -eq 'Wardogs') 'game retains its saved name'
+ Assert (!(Test-Path -LiteralPath "$storage.before-games.bak") -and !$window.FindName('CalibrationTab') -and !$window.FindName('CalibrationWarning')) 'Counts/s profiles load without old migration or measurement controls'
  Assert ($MainTabs.Items.Count -eq 4 -and $MainTabs.Items[2] -eq $AnalogTab -and $MainTabs.Items[3] -eq $CrosshairTab) 'analog and crosshair have their own main tabs'
  foreach($section in 'Stance','GlobalMapping','GameMapping','Autoclicker'){
   $infoButton=$window.FindName($section+'InfoButton')
@@ -494,10 +490,8 @@ try {
  Assert ($friendlyText -notmatch 'Oem|MouseX1|Space' -and ((Read-Keys $friendlyText -DisplayNames) -join ',') -eq ($editableKeys -join ',')) 'friendly editable labels round-trip symbols, space and mouse buttons'
  Assert ($null -eq $window.FindName('ProfileCalibration') -and $null -eq $window.FindName('Activate')) 'no per-weapon calibration selector or activate button'
  Assert ($ProfileList -is [Windows.Controls.ListBox] -and $ProfileList.SelectedValuePath -eq 'Id') 'weapons selected by the tile list'
- Assert ($CalibrationWarning.Visibility -eq [Windows.Visibility]::Visible) 'uncalibrated game shows warning immediately'
  Assert ((Current-Game).HipSensitivityInfo -eq '' -and (Current-Game).AdsSensitivityInfo -eq '') 'existing game loads with empty optional sensitivity information'
  Assert ($FovInfo.Text -eq 'FOV Hüfte: — · FOV ADS: —') 'existing profiles default to unfilled FOV values'
- $calibrationBefore=$library | ConvertTo-Json -Depth 12 -Compress
  $curvesBefore=$state.Profiles | ConvertTo-Json -Depth 12 -Compress
  Set-GameSensitivityInfo (Current-Game) ' 1,25 ' '0,80'
  Set-GameFovInfo (Current-Game) ' 100 ' '75,5'; Refresh-Games; Save-State
@@ -505,7 +499,7 @@ try {
  Assert ($SensitivityInfo.Text -eq 'Empfindlichkeit Hüfte: 1,25 · Empfindlichkeit ADS: 0,80') 'profile shows trimmed sensitivity text with decimal comma'
  Assert ($SensitivityInfo.FontSize -eq $ActiveWeapon.FontSize) 'sensitivity information uses active weapon font size'
  Assert ($GameList.Items[0].Content.Children[1].Text -eq 'Wardogs') 'left game list still displays only game name'
- Assert (($library | ConvertTo-Json -Depth 12 -Compress) -eq $calibrationBefore -and ($state.Profiles | ConvertTo-Json -Depth 12 -Compress) -eq $curvesBefore) 'informational values do not change calibrations or weapon curves'
+ Assert (($state.Profiles | ConvertTo-Json -Depth 12 -Compress) -eq $curvesBefore) 'informational values preserve weapon curves'
  $editDialog=New-GameEditorWindow (Current-Game)
  Click ($editDialog.FindName('RefreshGameProcesses'))
  $originalRefreshFunction=${function:Refresh-GameProcessChoices};$originalProcessReader=${function:Get-GameProcesses}
@@ -573,7 +567,6 @@ try {
  # Game mappings remain available when recoil is disabled.
  $recoilGame=Current-Game
  $recoilSnapshot=$state.Profiles | ConvertTo-Json -Depth 12 -Compress
- $calibrationSnapshot=$library | ConvertTo-Json -Depth 12 -Compress
  $recoilDialog=New-GameEditorWindow $null
  Assert ($recoilDialog.FindName('UseRecoilInput').IsChecked) 'new game enables recoil by default'
  $recoilDialog.Close()
@@ -588,16 +581,11 @@ try {
   Assert ((Current-Game).HipFovInfo -eq '110' -and (Current-Game).AdsFovInfo -eq '75,5') 'editing saves FOV alongside other game options'
  } finally {Set-Item Function:New-GameEditorWindow $originalGameEditor}
  Assert (!(Test-GameRecoilEnabled $recoilGame) -and $MappingTab.IsSelected) 'saving game editor disables recoil and selects usable mapping page'
- Invoke-GameProfileMenu $state.ActiveGameId 'Calibrate' -OpenOnly
- Assert ($RecoilTab.Content.Visibility -eq 'Collapsed' -and $CalibrationTab.Content.Visibility -eq 'Collapsed' -and $script:gameMenuCalibration.Visibility -eq 'Collapsed' -and $BackFromMapping.Visibility -eq 'Collapsed') 'recoil selection and calibration sections completely hidden'
- Assert ($CalibrationWarning.Visibility -eq 'Collapsed' -and $RecoilEnabled.Visibility -eq 'Collapsed' -and !(Test-RecoilOutputAllowed)) 'no calibration warning or recoil output for disabled game'
  Assert ($WeaponCard.Visibility -eq 'Collapsed' -and $ActiveStancePanel.Visibility -eq 'Collapsed' -and $OpenMapping.Visibility -eq 'Visible') 'recoil-off hides weapons, stance and overlay controls but leaves mapping available'
  Update-StanceHotkeys @{67=$true} $false
  Assert ($script:stance -eq 'Standing') 'stance hotkey is ignored with recoil disabled'
  Update-WeaponOverlay $true ([IntPtr]123) 60
  Assert (!$script:weaponOverlay) 'recoil-off game cannot open the overlay'
- $GameTabs.SelectedItem=$CalibrationTab;Toggle-Measurement
- Assert ($MappingTab.IsSelected -and !$script:measuring) 'disabled calibration cannot be opened or started by F8'
  $recoilDisk=(Get-Content $storage -Raw -Encoding UTF8 | ConvertFrom-Json).Games | Where-Object Id -eq $recoilGame.Id
  Assert ($recoilDisk.UseRecoil -eq $false) 'disabled recoil persists per game'
  $recoilDialog=New-GameEditorWindow $recoilGame
@@ -629,7 +617,6 @@ try {
  Assert ($savedScopeGame.ResetScopeOnRightRelease -and $savedScopeGame.UseSecondScope -and $savedScopeGame.ScopeSwitchKey -eq 'F6' -and $savedScopeGame.UseSideScope -and $savedScopeGame.SideScopeSwitchKey -eq 'F7' -and $ScopeCurveSettings.Visibility -eq 'Collapsed') 'creation saves scope choice and key without activating either while recoil is off'
  $noRecoilGame=Current-Game
  Assert ($noRecoilGame.Name -eq 'No recoil game' -and !$noRecoilGame.UseRecoil -and $null -eq (Current-Profile)) 'new game can be saved without recoil or weapon profiles'
- Assert ($CalibrationWarning.Visibility -eq 'Collapsed' -and $MappingTab.IsSelected -and $WeaponCard.Visibility -eq 'Collapsed') 'new game without recoil needs no calibration and automatically hides the weapon card'
  Select-Game $recoilGame.Id
  Assert ($RecoilTab.Content.Visibility -eq 'Collapsed' -and $MappingTab.IsSelected) 'switching games restores per-game recoil setting'
  Remove-GameData $noRecoilGame.Id
@@ -644,10 +631,8 @@ try {
   $stream=[IO.File]::Create((Join-Path $PreviewDirectory 'without-recoil.png'));try{$encoder.Save($stream)}finally{$stream.Dispose()}
  }
  Set-GameRecoilEnabled $recoilGame $true;Refresh-Games;Save-State;Click $BackFromMapping
- Invoke-GameProfileMenu $state.ActiveGameId 'Calibrate' -OpenOnly
- Assert ($RecoilTab.IsSelected -and $RecoilTab.Content.Visibility -eq 'Visible' -and $CalibrationTab.Content.Visibility -eq 'Visible' -and $script:gameMenuCalibration.Visibility -eq 'Visible') 'reenabling restores recoil navigation and calibration'
  Assert ($WeaponCard.Visibility -eq 'Visible' -and $ActiveStancePanel.Visibility -eq 'Visible') 'reenabling restores the weapon card and active stance'
- Assert (($state.Profiles | ConvertTo-Json -Depth 12 -Compress) -eq $recoilSnapshot -and ($library | ConvertTo-Json -Depth 12 -Compress) -eq $calibrationSnapshot) 'toggling recoil preserves weapon curves and calibration values'
+ Assert (($state.Profiles | ConvertTo-Json -Depth 12 -Compress) -eq $recoilSnapshot) 'toggling recoil preserves weapon curves'
  Click $OpenMapping
  Assert ($MappingTab.IsSelected -and $MappingTable.Columns.Count -eq 4 -and $WeaponCard.Visibility -eq 'Collapsed') 'mapping button opens the per-game table and hides the weapon card'
  Click $AddMapping
@@ -697,7 +682,7 @@ try {
  Assert ($script:mappingInvalid -and (Current-Game).Mappings.Count -eq 2 -and $MappingStatus.Text -like 'Mapping pausiert:*') 'duplicate source pauses mapping and preserves last valid state'
  $MappingTable.SelectedIndex=1; Click $DeleteMapping
  Assert (!$script:mappingInvalid -and $script:mappingRows.Count -eq 1) 'removing invalid row restores valid mappings'
- Assert (@($inputCombo.Items | Where-Object Key -eq 'F8').Count -eq 0) 'calibration hotkey is not offered for mapping'
+ Assert (@($window.Resources['MappingInputKeys'] | Where-Object Key -eq 'F8').Count -eq 1) 'F8 is available for mapping'
  $disk=Get-Content -LiteralPath $storage -Raw -Encoding UTF8 | ConvertFrom-Json
  Assert ($disk.Games[0].Mappings[0].Output -eq 'H') 'mapping persists in game profile'
  Assert ($null -eq $window.FindName('MappingHoldEnabled') -and $MappingHoldInput.Text -eq '300' -and !(Current-Game).Mappings[0].HoldEnabled) 'hold duration is shared while existing rows default to immediate mapping'
@@ -808,31 +793,10 @@ try {
  Assert ($null -eq $script:recoilRun -and $script:recoilLatched) 'weapon change interrupts playback and requires release'
  Assert ($ActiveWeapon.Text -eq 'Aktiv: Wardogs / AK') 'active display follows selection'
  Assert ((Get-Content -LiteralPath $storage -Raw | ConvertFrom-Json).ActiveId -eq 'two') 'active weapon persists immediately'
- Toggle-Measurement; Assert (!$script:measuring) 'F8 has no effect in recoil view'
- Invoke-GameProfileMenu $state.ActiveGameId 'Calibrate'
- Assert ($CalibrationTab.IsSelected -and !(Test-RecoilOutputAllowed) -and $WeaponCard.Visibility -eq 'Collapsed') 'calibration button opens calibration, hides weapon card and blocks recoil'
- $MeasurementAxis.SelectedIndex=0; Toggle-Measurement; $script:rawX=-18000; Toggle-Measurement
- $c=Current-Calibration
- Assert ($c.Horizontal.CountsPerDegree -eq 100 -and $c.Horizontal.Degrees -eq 180) 'horizontal measurement uses fixed 180 degrees'
- Assert ($CalibrationWarning.Visibility -eq [Windows.Visibility]::Visible) 'one measured axis still shows incomplete calibration warning'
- $MeasurementAxis.SelectedIndex=1; Toggle-Measurement; $script:rawY=-9000; Toggle-Measurement
- Assert ($c.Vertical.CountsPerDegree -eq 50 -and $c.Horizontal.CountsPerDegree -eq 100) 'vertical measurement preserves horizontal result'
- Assert ($CalibrationWarning.Visibility -eq [Windows.Visibility]::Collapsed) 'warning disappears after both axes are measured'
- $ProfileList.SelectedIndex=0
- Assert ((Current-Calibration).Id -eq $c.Id -and (Current-Calibration).Vertical.CountsPerDegree -eq 50) 'both weapons use game calibration'
- Toggle-Measurement; Click $BackToRecoil
- Assert (!$script:measuring -and $RecoilTab.IsSelected -and $WeaponCard.Visibility -eq 'Visible') 'returning from calibration stops measurement and restores the weapon card'
- Invoke-GameProfileMenu $state.ActiveGameId 'Calibrate'; Toggle-Measurement; $MeasurementAxis.SelectedIndex=0
- Assert (!$script:measuring) 'axis change aborts measurement'
- $DpiInput.Text='1600'; Commit-Dpi
- Assert ($c.Dpi -eq 1600 -and !$c.Horizontal -and !$c.Vertical) 'DPI change clears both axes for every weapon'
- Assert ($CalibrationWarning.Visibility -eq [Windows.Visibility]::Visible) 'DPI reset restores warning'
- $DpiInput.Text='bad'; Assert-Throws { Commit-Dpi } 'invalid DPI rejected'; $DpiInput.Text='1600'
  $labels=@(Get-InputLabels @(1,2,16,160,87))
  Assert (($labels -join ' + ') -eq 'Maus links + Maus rechts + W + Shift links') 'held keyboard and mouse inputs combined without duplicated modifier'
  Assert (@(Get-InputLabels @()).Count -eq 0) 'released inputs produce empty held state'
- $other=New-Calibration 'Other'; $library.Calibrations=@($library.Calibrations)+@($other)
- $state.Games+=@([pscustomobject]@{Id='other-game';Name='Other';Icon='';CalibrationId=$other.Id})
+ $state.Games+=@([pscustomobject]@{Id='other-game';Name='Other';Icon=''})
  Select-Game 'other-game'
  Assert (!((Current-Game).PSObject.Properties['MappingHoldEnabled']) -and (Current-Game).MappingHoldMs -eq 300) 'new game gets independent hold defaults'
  Assert ($state.ActiveId -eq '' -and !$CurveTable.IsEnabled -and $ProfileList.Items.Count -eq 0) 'empty game disables curve editing and deactivates old weapon'
@@ -851,8 +815,8 @@ try {
  Click $BackFromMapping
  Click $AddProfile; $NewProfileName.Text='New weapon'; Click $CreateProfile
  Assert ($NewWeaponForm.Visibility -eq 'Collapsed' -and $RecoilTab.IsSelected -and $WeaponCard.Visibility -eq 'Visible') 'saving exits the creation page and returns to the weapon card'
- Assert ((Current-Profile).GameId -eq 'other-game' -and (Current-Profile).CalibrationId -eq $other.Id) 'new weapon inherits calibration and activates'
- Assert ((Current-Calibration).Id -eq $other.Id -and !$other.Vertical) 'game calibrations remain isolated'
+ Assert ((Current-Profile).GameId -eq 'other-game') 'new weapon belongs to its game and activates'
+ Assert (!$curveRows.Count -and !$script:stanceEditors[1].Rows.Count -and $AddCurvePoint.IsEnabled) 'new weapon starts with two empty editable curves'
  $firstOtherWeaponId=$state.ActiveId
  Click $AddProfile; $NewProfileName.Text='Second other weapon'; Click $CreateProfile
  $secondOtherWeaponId=$state.ActiveId
@@ -875,11 +839,7 @@ try {
  Click $AddProfile; $NewProfileName.Text='Pending'; Select-Game 'other-game'
  Assert ($NewWeaponForm.Visibility -eq [Windows.Visibility]::Collapsed -and $NewProfileName.Text -eq '') 'game switch closes pending weapon form'
  Select-Game $state.Games[0].Id
- Assert ($ProfileList.Items.Count -eq 2 -and (Current-Calibration).Id -eq $c.Id) 'game selection filters weapons and restores its calibration'
- $previousGame=$state.ActiveGameId
- Invoke-GameProfileMenu 'other-game' 'Calibrate'
- Assert ($state.ActiveGameId -eq 'other-game' -and $CalibrationTab.IsSelected -and (Current-Calibration).Id -eq $other.Id) 'calibration opens for the right-clicked game instead of the previously selected one'
- Select-Game $previousGame
+ Assert ($ProfileList.Items.Count -eq 2) 'game selection filters its weapons'
  Assert ($script:mappingRows.Count -eq 1 -and $script:mappingRows[0].Output -eq 'H') 'returning to game restores its mappings for all weapons'
  $iconFile=Join-Path $testRoot 'sample.png'
  $bitmap=[Windows.Media.Imaging.RenderTargetBitmap]::new(16,16,96,96,[Windows.Media.PixelFormats]::Pbgra32)
@@ -952,13 +912,12 @@ try {
  Assert ($iconDialog.Tag.Icon -eq '') 'new game starts without a shared icon'
  $iconDialog.Close()
  $loaded=Get-Content -LiteralPath $storage -Raw -Encoding UTF8 | ConvertFrom-Json
- Assert ($loaded.Version -eq 4 -and $loaded.Games.Count -eq 2 -and $loaded.Profiles.Count -eq 3) 'games and weapons round-trip'
+ Assert ($loaded.Version -eq 5 -and $loaded.Games.Count -eq 2 -and $loaded.Profiles.Count -eq 3) 'games and weapons round-trip'
  $restart=@'
 $ErrorActionPreference='Stop'
 . (Join-Path $PSScriptRoot 'src\App.ps1')
 try {
- if ($state.Version -ne 4 -or $state.Games.Count -ne 2 -or $state.Profiles.Count -ne 3) { throw 'Game state did not reload' }
- if ((Current-Game).CalibrationId -ne (Current-Calibration).Id) { throw 'Game calibration did not reload' }
+ if ($state.Version -ne 5 -or $state.Games.Count -ne 2 -or $state.Profiles.Count -ne 3) { throw 'Game state did not reload' }
  if ((Current-Profile).Id -ne $state.ActiveId) { throw 'Active weapon did not reload' }
  if ($state.Games[0].LastActiveWeaponId -ne $state.ActiveId -or $state.Games[1].LastActiveWeaponId -ne ($state.Profiles | Where-Object GameId -eq 'other-game').Id) { throw 'Per-game weapon preferences did not survive restart' }
  if ($state.Games[0].Mappings[0].Input -ne 'G' -or $state.Games[0].Mappings[0].Output -ne 'H') { throw 'Game mapping did not reload' }
@@ -968,7 +927,7 @@ try {
 '@
  $restart | Set-Content -LiteralPath (Join-Path $testRoot 'Restart.ps1') -Encoding UTF8
  & powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File (Join-Path $testRoot 'Restart.ps1')
- Assert ($LASTEXITCODE -eq 0) 'fresh process restores games, weapons and calibration'
+ Assert ($LASTEXITCODE -eq 0) 'fresh process restores games and weapons'
  # Exercise playback through the real application controller with a recording
  # output function. No native mouse movement is generated by these checks.
  $originalSampler=${function:Get-RandomizedCurve}
@@ -979,10 +938,8 @@ try {
  try {
   $MainTabs.SelectedItem=$ProfilesTab; $GameTabs.SelectedItem=$RecoilTab; $GameTabs.SelectedItem=$RecoilTab
   $script:stance='Standing'
-  $c.Horizontal=[pscustomobject]@{ CountsPerDegree=100 }; $c.Vertical=[pscustomobject]@{ CountsPerDegree=100 }
-  (Current-Profile).CalibrationId=$c.Id
-  (Current-Profile).Standing=Convert-CountsToCurve @(@(0,0,0),@(100,10,20),@(200,-4,10)) $c
-  (Current-Profile).Crouching=Convert-CountsToCurve @(@(0,0,0),@(100,2,4)) $c
+  (Current-Profile).Standing=@([pscustomobject]@{Speed=223.606797749979;Angle=153.434948822922;DurationMs=100},[pscustomobject]@{Speed=107.703296142690;Angle=201.801409486352;DurationMs=100})
+  (Current-Profile).Crouching=@([pscustomobject]@{Speed=44.721359549996;Angle=153.434948822922;DurationMs=100})
   Assert (Test-RecoilOutputAllowed) 'output allowed in profile tab when app is not foreground'
   $scopeGame=Current-Game
   $scopeGame.UseSecondScope=$true
@@ -994,7 +951,8 @@ try {
   Assert ($Scope1CurveButton.Content -eq 'Scope' -and $Scope2CurveButton.Content -eq 'Scope V2') 'scope buttons use the requested names'
   Click $Scope2CurveButton
   Assert ($Scope2CurveButton.IsChecked -and !$Scope1CurveButton.IsChecked -and (Get-ActiveScope) -eq 1) 'choosing curves highlights the button independently of the runtime scope'
-  Assert ($script:stanceEditors[0].CurveProperty -eq 'Scope2Standing' -and $curveRows[0].Speed -eq 0) 'scope 2 starts with an independent editable placeholder'
+  Assert ($script:stanceEditors[0].CurveProperty -eq 'Scope2Standing' -and $curveRows.Count -eq 0) 'scope 2 starts empty'
+  Click $AddCurvePoint; Click $CrouchingAddCurvePoint
   $curveRows[0].Speed=9
   $script:stanceEditors[1].Rows[0].Speed=12
   Save-CurveTable -SkipCommit -Editor $script:stanceEditors[0]
@@ -1005,7 +963,7 @@ try {
   Update-Recoil $true $true ([IntPtr]123) 0
   $previousOverlayOutput=$script:lastRecoilOutput
   Assert ($script:recoilRun.Point -eq 0 -and $null -eq $script:recoilRun.Speed) 'disabled recoil overlay skips sampling display values'
-  $scopeTargets=New-RecoilPlayback (Convert-CurveToCounts $scopeProfile.Scope2Standing $c)
+  $scopeTargets=New-RecoilPlayback (Convert-CurveToCounts $scopeProfile.Scope2Standing)
   Assert ($script:recoilRun.Scope -eq 2 -and ($script:recoilRun.Playback.Targets | ConvertTo-Json -Compress) -eq ($scopeTargets.Targets | ConvertTo-Json -Compress)) 'playback uses the curve for the active scope and stance'
   Update-ScopeHotkey @(117) $true $false
   Assert (!$script:recoilRun -and $script:recoilLatched) 'scope switch stops ongoing playback until the buttons are released'
@@ -1017,11 +975,12 @@ try {
   Sync-GameScope $scopeGame
   Assert ($Scope1CurveButton.IsChecked -and $Scope2CurveButton.Visibility -eq 'Collapsed' -and $SideCurveButton.Visibility -eq 'Visible') 'side scope can be enabled independently of scope 2'
   Click $SideCurveButton
-  Assert ($SideCurveButton.IsChecked -and $script:stanceEditors[0].CurveProperty -eq 'SideStanding' -and $curveRows[0].Speed -eq 0) 'side scope has an independent placeholder'
+  Assert ($SideCurveButton.IsChecked -and $script:stanceEditors[0].CurveProperty -eq 'SideStanding' -and $curveRows.Count -eq 0) 'side scope starts empty'
   Update-ScopeHotkey @(118) $true $false
   Update-Recoil $false $true ([IntPtr]123) 0
   Update-Recoil $true $true ([IntPtr]123) 0
   Assert (!$script:recoilRun) 'empty side curve never starts playback'
+  Click $AddCurvePoint; Click $CrouchingAddCurvePoint
   $curveRows[0].Speed=17
   $script:stanceEditors[1].Rows[0].Speed=23
   Save-CurveTable -SkipCommit -Editor $script:stanceEditors[0]
@@ -1029,7 +988,7 @@ try {
   Assert ($scopeProfile.SideStanding[0].Speed -eq 17 -and $scopeProfile.SideCrouching[0].Speed -eq 23 -and $scopeProfile.Scope2Standing[0].Speed -eq 9 -and ($scopeProfile.Standing | ConvertTo-Json -Compress) -eq $scopeBefore) 'editing side scope keeps both primary curves unchanged'
   Update-Recoil $false $true ([IntPtr]123) 0
   Update-Recoil $true $true ([IntPtr]123) 0
-  $sideTargets=New-RecoilPlayback (Convert-CurveToCounts $scopeProfile.SideStanding $c)
+  $sideTargets=New-RecoilPlayback (Convert-CurveToCounts $scopeProfile.SideStanding)
   Assert ($script:recoilRun.Scope -eq 3 -and ($script:recoilRun.Playback.Targets | ConvertTo-Json -Compress) -eq ($sideTargets.Targets | ConvertTo-Json -Compress)) 'side shortcut selects side recoil playback'
   Update-ScopeHotkey @(118) $true $false
   $scopeGame.UseSideScope=$false
@@ -1083,14 +1042,11 @@ try {
   Assert ($null -eq $script:recoilRun) 'disallowed output never starts playback'
   Update-Recoil $false $true ([IntPtr]123) 2100
   Update-Recoil $true $true ([IntPtr]123) 2200
-  $GameTabs.SelectedItem=$CalibrationTab
-  Assert ($null -eq $script:recoilRun -and !(Test-RecoilOutputAllowed)) 'calibration tab stops and blocks mouse output'
+  $GameTabs.SelectedItem=$MappingTab
+  Assert ($null -eq $script:recoilRun -and !(Test-RecoilOutputAllowed)) 'mapping tab stops and blocks mouse output'
   $MainTabs.SelectedIndex=1
   Assert (!(Test-RecoilOutputAllowed)) 'stance settings block mouse output'
   $MainTabs.SelectedItem=$ProfilesTab; $GameTabs.SelectedItem=$RecoilTab; $GameTabs.SelectedItem=$RecoilTab
-  $script:measuring=$true
-  Assert (!(Test-RecoilOutputAllowed)) 'measurement blocks mouse output'
-  $script:measuring=$false
   Update-Recoil $false $true ([IntPtr]123) 2300
   Update-Recoil $true $true ([IntPtr]123) 2400
   $ProfileList.SelectedIndex=1
@@ -1099,7 +1055,7 @@ try {
   Set-Item Function:Get-RandomizedCurve $originalSampler
   $p=Current-Profile; Initialize-Randomization $p
   $script:stance='Standing'
-  $base=Convert-CurveToCounts $p.Standing (Current-Calibration)
+  $base=Convert-CurveToCounts $p.Standing
   $p.Randomization.Speed=2
   Update-Recoil $false $true ([IntPtr]123) 3000
   Update-Recoil $true $true ([IntPtr]123) 3001
@@ -1239,7 +1195,7 @@ try {
  $FireRateInput.Text='900'
  Draw-Curve
  $presentationProfile=Current-Profile
- $behaviorBefore=@{Standing=$presentationProfile.Standing;Crouching=$presentationProfile.Crouching;Rpm=$presentationProfile.FireRateRpm;Calibration=$library} | ConvertTo-Json -Depth 12 -Compress
+ $behaviorBefore=@{Standing=$presentationProfile.Standing;Crouching=$presentationProfile.Crouching;Rpm=$presentationProfile.FireRateRpm} | ConvertTo-Json -Depth 12 -Compress
  $catalog=@(Get-AttachmentCatalog)
  Assert ((Test-Path -LiteralPath (Join-Path $testRoot 'data\Wardogs\attachments')) -and (Test-Path -LiteralPath (Join-Path $testRoot 'data\Wardogs\weapons'))) 'game initialization creates named parent and both library folders'
  Assert (!(Test-Path -LiteralPath (Join-Path $testRoot 'data\attachments'))) 'legacy global attachments move into Wardogs folder without duplicate library'
@@ -1268,7 +1224,7 @@ try {
  $renameGame.Name='Other'; $null=Initialize-GameFolders $renameGame
  Select-Game $originalGameId
  Set-ActiveWeapon $originalWeaponId
- $behaviorBefore=@{Standing=$presentationProfile.Standing;Crouching=$presentationProfile.Crouching;Rpm=$presentationProfile.FireRateRpm;Calibration=$library} | ConvertTo-Json -Depth 12 -Compress
+ $behaviorBefore=@{Standing=$presentationProfile.Standing;Crouching=$presentationProfile.Crouching;Rpm=$presentationProfile.FireRateRpm} | ConvertTo-Json -Depth 12 -Compress
  Assert ($catalog.Count -eq 138 -and @($catalog | Where-Object { $null -ne $_.Image }).Count -eq 138) ('all downloaded attachments have offline WPF-compatible previews: catalog='+$catalog.Count+' images='+@($catalog | Where-Object { $null -ne $_.Image }).Count)
  Add-OverviewAttachments @($catalog[0].Id,$catalog[1].Id,$catalog[2].Id)
  Assert ($WeaponAttachmentList.Items.Count -eq 3 -and (Current-Profile).Attachments[0] -eq $catalog[0].Id) 'attachments added to weapon in selected order'
@@ -1299,8 +1255,8 @@ try {
  $presentationDisk=Get-Content -LiteralPath $storage -Raw -Encoding UTF8 | ConvertFrom-Json
  $savedPresentation=@($presentationDisk.Profiles | Where-Object Id -eq $presentationProfile.Id)[0]
  Assert ($savedPresentation.Attachments.Count -eq 2 -and $savedPresentation.Attachments[1] -eq $catalog[1].Id) 'attachment order persists in weapon profile'
- $behaviorAfter=@{Standing=$presentationProfile.Standing;Crouching=$presentationProfile.Crouching;Rpm=$presentationProfile.FireRateRpm;Calibration=$library} | ConvertTo-Json -Depth 12 -Compress
- Assert ($behaviorBefore -eq $behaviorAfter) 'presentation changes preserve recoil, calibration and RPM'
+ $behaviorAfter=@{Standing=$presentationProfile.Standing;Crouching=$presentationProfile.Crouching;Rpm=$presentationProfile.FireRateRpm} | ConvertTo-Json -Depth 12 -Compress
+ Assert ($behaviorBefore -eq $behaviorAfter) 'presentation changes preserve recoil and RPM'
  Set-ActiveWeapon $rpmOtherId
  Assert ($WeaponAttachmentList.Items.Count -eq 0) 'other weapon has independent attachment overview'
  Set-ActiveWeapon $presentationProfile.Id
@@ -1394,16 +1350,9 @@ try {
  Save-WeaponOverview (Current-Profile) @((Current-Profile).Attachments) ''
  Assert (@($CurveCanvas.Children | Where-Object { $_ -is [Windows.Shapes.Polyline] }).Count -eq 1) 'spatial plot displays exactly one curve'
  Assert (@($CurveCanvas.Children | Where-Object { $_ -is [Windows.Shapes.Ellipse] }).Count -eq $script:curveRows.Count) 'plot shows only one endpoint per table row without origin marker'
- Assert (@($CurveCanvas.Children | Where-Object { $_ -is [Windows.Controls.TextBlock] -and $_.Text -like '*Vertikal (°)*' }).Count -eq 1 -and @($CurveCanvas.Children | Where-Object { $_ -is [Windows.Controls.TextBlock] -and $_.Text -like '*Horizontal (°)*' }).Count -eq 1) 'both spatial axes show degree units'
+ Assert (@($CurveCanvas.Children | Where-Object { $_ -is [Windows.Controls.TextBlock] -and $_.Text -like '*Vertikal (Counts)*' }).Count -eq 1 -and @($CurveCanvas.Children | Where-Object { $_ -is [Windows.Controls.TextBlock] -and $_.Text -like '*Horizontal (Counts)*' }).Count -eq 1) 'both spatial axes show count units'
  foreach ($width in @(1000,1180,1500)) {
-  $c.Vertical=$null; Refresh-Calibration
   $root.Measure([Windows.Size]::new($width,900)); $root.Arrange([Windows.Rect]::new(0,0,$width,900)); $root.UpdateLayout()
-  $location=$CalibrationWarning.TranslatePoint([Windows.Point]::new($CalibrationWarning.ActualWidth/2,0),$root)
-  $workspaceCenter=$ProfilesLayout.TranslatePoint([Windows.Point]::new($ProfilesLayout.ActualWidth/2,0),$root).X
-  Assert ([Math]::Abs($location.X-$workspaceCenter) -lt 1) ('warning centered in workspace beside navigation at width '+$width)
-  Assert ([object]::ReferenceEquals([Windows.LogicalTreeHelper]::GetParent($CalibrationWarning),$ProfilesLayout)) 'warning belongs to game profile layout'
-  $withinProfile=$CalibrationWarning.TranslatePoint([Windows.Point]::new(0,0),$ProfilesLayout)
-  Assert ($withinProfile.Y -ge 0 -and $withinProfile.Y+$CalibrationWarning.ActualHeight -le $ProfilesLayout.ActualHeight) ('warning stays inside profile area at width '+$width)
   $oldTitle=$GameTitle.Text; $oldActive=$ActiveWeapon.Text
   $GameTitle.Text='Ein sehr langer Spielname mit mehreren Wörtern'; $ActiveWeapon.Text='Aktiv: Ein sehr langer Spielname / Eine lange Waffenbezeichnung'
   $root.UpdateLayout()
@@ -1465,8 +1414,7 @@ try {
   $chartEncoder=[Windows.Media.Imaging.PngBitmapEncoder]::new(); $chartEncoder.Frames.Add([Windows.Media.Imaging.BitmapFrame]::Create($chartBitmap))
   $chartStream=[IO.File]::Create((Join-Path $PreviewDirectory 'curve-editor.png')); try { $chartEncoder.Save($chartStream) } finally { $chartStream.Dispose() }
   $root=$window.Content; $root.Background=$window.Background; $MainTabs.SelectedItem=$ProfilesTab
-  foreach ($view in @('recoil','calibration','mapping')) {
-   $GameTabs.SelectedItem=switch ($view) { 'recoil' { $RecoilTab }; 'calibration' { $CalibrationTab }; 'mapping' { $MappingTab } }
+  foreach ($view in @('recoil','mapping')) {
    $ProfileDetailsScroll.ScrollToTop()
    $root.Measure([Windows.Size]::new(1180,900)); $root.Arrange([Windows.Rect]::new(0,0,1180,900)); $root.UpdateLayout()
    [Windows.Threading.Dispatcher]::CurrentDispatcher.Invoke([Action]{},[Windows.Threading.DispatcherPriority]::ContextIdle)
@@ -1479,10 +1427,6 @@ try {
     $bitmap=[Windows.Media.Imaging.RenderTargetBitmap]::new(1180,900,96,96,[Windows.Media.PixelFormats]::Pbgra32); $bitmap.Render($root)
     $encoder=[Windows.Media.Imaging.PngBitmapEncoder]::new(); $encoder.Frames.Add([Windows.Media.Imaging.BitmapFrame]::Create($bitmap))
     $stream=[IO.File]::Create((Join-Path $PreviewDirectory 'recoil-table.png')); try { $encoder.Save($stream) } finally { $stream.Dispose() }
-    $scroll.ScrollToTop(); $c.Vertical=$null; Refresh-Calibration; $root.UpdateLayout()
-    $bitmap=[Windows.Media.Imaging.RenderTargetBitmap]::new(1180,900,96,96,[Windows.Media.PixelFormats]::Pbgra32); $bitmap.Render($root)
-    $encoder=[Windows.Media.Imaging.PngBitmapEncoder]::new(); $encoder.Frames.Add([Windows.Media.Imaging.BitmapFrame]::Create($bitmap))
-    $stream=[IO.File]::Create((Join-Path $PreviewDirectory 'recoil-warning.png')); try { $encoder.Save($stream) } finally { $stream.Dispose() }
    }
   }
   $MainTabs.SelectedItem=$ProfilesTab; $GameTabs.SelectedItem=$RecoilTab; Click $AddProfile
@@ -1513,10 +1457,6 @@ try {
  $deletedWeapons[1] | Add-Member -NotePropertyName WeaponImage -NotePropertyValue 'weapon-images/shared.png' -Force
  $survivingWeapon=@($state.Profiles | Where-Object GameId -eq $otherGame.Id)[0]
  $survivingWeapon | Add-Member -NotePropertyName WeaponImage -NotePropertyValue 'weapon-images/shared.png' -Force
- $survivingWeapon.CalibrationId=$deletionGame.CalibrationId
- $sharedCalibration=$deletionGame.CalibrationId
- $privateCalibration=New-Calibration 'Private deleted weapon'
- $library.Calibrations+=@($privateCalibration); $deletedWeapons[1].CalibrationId=$privateCalibration.Id
  $originalSaveState=${function:Save-State}
  function Save-State { throw 'Simulated write failure' }
  try {
@@ -1539,12 +1479,9 @@ try {
  Invoke-GameProfileMenu $otherGame.Id -OpenOnly
  Assert (!$script:gameMenuDelete.IsEnabled -and !$window.FindName('DeleteGame')) 'last game cannot be deleted and the separate delete button is gone'
  Assert (@($state.Games | Where-Object Id -eq $deletionId).Count -eq 0 -and @($state.Profiles | Where-Object GameId -eq $deletionId).Count -eq 0) 'deletion removes game and all associated weapons'
- Assert (@($library.Calibrations | Where-Object Id -eq $privateCalibration.Id).Count -eq 0 -and @($library.Calibrations | Where-Object Id -eq $sharedCalibration).Count -eq 1) 'unused calibrations deleted while shared references survive'
  Assert ((Test-Path -LiteralPath (Join-Path (Join-Path $testRoot 'data') $deleteIcon)) -and !(Test-Path -LiteralPath (Join-Path $weaponDir 'private.png')) -and !(Test-Path -LiteralPath (Join-Path $weaponDir 'orphan.png'))) 'game icon remains reusable while unreferenced weapon images are removed'
  Assert ((Test-Path -LiteralPath (Join-Path $weaponDir 'shared.png')) -and (Test-Path -LiteralPath (Join-Path $testRoot 'data\Wardogs\attachments\sources.json'))) 'shared weapon image and common attachment library retained'
  $deletedDisk=Get-Content -LiteralPath $storage -Raw -Encoding UTF8 | ConvertFrom-Json
- $calibrationDisk=Get-Content -LiteralPath $calibrationStorage -Raw -Encoding UTF8 | ConvertFrom-Json
- Assert (@($deletedDisk.Games | Where-Object Id -eq $deletionId).Count -eq 0 -and @($deletedDisk.Profiles | Where-Object GameId -eq $deletionId).Count -eq 0 -and @($calibrationDisk.Calibrations | Where-Object Id -eq $privateCalibration.Id).Count -eq 0) 'configuration files persist complete game deletion'
  Assert ($state.ActiveGameId -eq $otherGame.Id -and (Current-Profile).GameId -eq $otherGame.Id) 'deletion selects remaining game and valid active weapon'
  Assert-Throws { Remove-GameData $otherGame.Id } 'last game remains protected'
  $reusedIconDialog=New-GameEditorWindow $null
@@ -1561,8 +1498,6 @@ try {
  $state.StandingKeys=@('Space');$script:stance='Crouching'
  Update-StanceHotkeys @{32=$true} $false
  Assert ($script:stance -eq 'Crouching' -and !(Test-RecoilOutputAllowed)) 'outside game both global stance hotkeys and recoil are blocked'
- Invoke-GameProfileMenu $state.ActiveGameId 'Calibrate';Toggle-Measurement
- Assert (!$script:measuring) 'F8 cannot begin calibration outside assigned game'
  $GameTabs.SelectedItem=$RecoilTab;$script:testGameForeground=$true
  $state.StandingKeys=$savedStanding;$script:stance=$savedStance
  $savedMappings=ConvertTo-Json -InputObject @((Current-Game).Mappings) -Depth 12
@@ -1601,7 +1536,6 @@ try {
   $state.StandingKeys=$savedStanding;$state.CrouchingKeys=$savedCrouching
   $script:stance=$savedStance;$ActiveStance.Text=$savedStanceLabel
   Assert ((Get-CapturedKeyName 160) -eq 'Shift' -and (Get-CapturedKeyName 163) -eq 'Ctrl') 'recorded modifiers keep existing generic semantics'
-  Assert-Throws {Get-CapturedKeyName 119} 'recording rejects reserved F8'
   Add-CapturedHotkey 'Standing' 'MouseX1'
   Add-CapturedHotkey 'Standing' 'MouseX1'
   $diskKeys=Get-Content $storage -Raw -Encoding UTF8 | ConvertFrom-Json
@@ -1628,8 +1562,6 @@ try {
   $capture=New-KeyCaptureWindow $draft
   Set-CaptureCandidate $capture 120
   Assert ($draft.Key -eq '') 'recording waits for opener keys to be released'
-  $draft.Armed=$true;Set-CaptureCandidate $capture 119
-  Assert ($draft.Key -eq '' -and $draft.Recording -and $capture.FindName('CaptureHint').Text -match 'F8') 'reserved key remains unaccepted and recording stays open'
   Assert ($null -eq $capture.FindName('CaptureAccept') -and $null -eq $capture.FindName('CaptureRetry')) 'recording has no confirmation or retry step'
   if($PreviewDirectory) {
    $captureRoot=$capture.Content;$captureRoot.Background=$capture.Background
@@ -1854,7 +1786,7 @@ try {
  Assert ($ProfileDetailsScroll.ScrollableHeight -le 1) 'sized profile viewport displays full content without vertical scrolling'
  $sizing=Set-InitialWindowSize ([Windows.Rect]::new(-640,0,640,480))
  Assert (!$sizing.FitsWithoutScrolling -and $window.Width -le 640 -and $window.Height -le 480 -and $window.Left -ge -640 -and $window.Top -ge 0) 'small monitor remains within work area'
- Write-Output "PASS: $assertions assertions (games, migration, exclusive activation, calibration, icons, persistence, table and playback)."
+ Write-Output "PASS: $assertions assertions (games, exclusive activation, icons, persistence, table and playback)."
 } finally {
  if ($timer) { $timer.Stop() }; if ($window) { $window.Close() }
  $target=[IO.Path]::GetFullPath($testRoot)

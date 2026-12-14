@@ -1,6 +1,14 @@
 ﻿{
-  "Version": "1.7.12",
+  "Version": "1.7.13",
   "Releases": [
+    {
+      "Version": "1.7.13",
+      "Date": "2026-12-14",
+      "Changes": [
+        "Die Recoiltabelle verwendet Counts pro Sekunde. Die Mausausgabe braucht keine DPI-Angabe oder Kalibrierung mehr.",
+        "Beim Update werden die bisherigen Recoilpunkte aller Waffen, Haltungen und Scopes sowie die bisherigen Kalibrierungsdaten gelöscht. Spiel- und Waffenprofile bleiben erhalten. Recoilpunkte können anschließend neu angelegt werden. Nach erfolgreicher Umstellung werden die Sicherungskopien mit den alten Daten entfernt."
+      ]
+    },
     {
       "Version": "1.7.12",
       "Date": "2026-12-11",

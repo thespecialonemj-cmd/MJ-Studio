@@ -147,7 +147,7 @@ function Get-CrosshairSettings($value) {
   $number=0; if(![int]::TryParse([string]$defaults[$range[0]],[ref]$number) -or $number -lt $range[1] -or $number -gt $range[2]){$number=$range[3]};$defaults[$range[0]]=$number
  }
  if([string]$defaults.Color -notmatch '^#[0-9a-fA-F]{6}$'){$defaults.Color='#60FF90'}
- if(!$script:keyMap.ContainsKey([string]$defaults.HideKey) -or $script:keyMap[[string]$defaults.HideKey] -eq 119){$defaults.HideKey='MouseRight'}
+ if(!$script:keyMap.ContainsKey([string]$defaults.HideKey)){$defaults.HideKey='MouseRight'}
  if($defaults.HideMode -notin @('Hold','Toggle')){$defaults.HideMode='Hold'}
  [pscustomobject]$defaults
 }
@@ -190,7 +190,7 @@ function Refresh-CrosshairHotkey {
  $CrosshairHideKey.Text=Get-KeyDisplayName $script:state.Crosshair.HideKey
 }
 function Set-CrosshairHideKey([string]$key) {
- if(!$script:keyMap.ContainsKey($key) -or $script:keyMap[$key] -eq 119){throw 'F8 ist für die Kalibrierung reserviert. Bitte eine andere Taste wählen.'}
+ if(!$script:keyMap.ContainsKey($key)){throw 'Bitte eine gültige Taste wählen.'}
  $settings=Get-CrosshairSettings $script:state.Crosshair;$settings.HideKey=$key;Set-CrosshairSettings $settings
  Refresh-CrosshairHotkey
 }

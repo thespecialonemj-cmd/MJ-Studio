@@ -79,8 +79,8 @@ function Stop-AnalogMovement {
 }
 
 function Test-AnalogSneakKey([string]$key) {
- if (!$script:keyMap.ContainsKey($key) -or $script:keyMap[$key] -lt 8 -or $script:keyMap[$key] -in @(65,68,83,87,119)) {
-  throw 'Wähle eine Tastaturtaste außer W, A, S, D oder F8.'
+ if (!$script:keyMap.ContainsKey($key) -or $script:keyMap[$key] -lt 8 -or $script:keyMap[$key] -in @(65,68,83,87)) {
+  throw 'Wähle eine Tastaturtaste außer W, A, S oder D.'
  }
 }
 
@@ -204,7 +204,7 @@ function Update-AnalogMovement([bool]$gameActive,[IntPtr]$foreground) {
  if (!$settings.Enabled) { return }
  $preview=$AnalogTab.IsSelected
  $allowed=$gameActive -and $foreground -ne [IntPtr]::Zero -and
-  !$script:measuring -and !$script:capturingHotkey -and !$script:changelogOpen
+  !$script:capturingHotkey -and !$script:changelogOpen
  if (!$allowed -and !$preview -and !$script:analogKeysHeld.Count) { return }
  $axes=Read-AnalogLeftStick $settings.ControllerSlot
  $timestamp=[Diagnostics.Stopwatch]::GetTimestamp()

@@ -9,7 +9,7 @@
   $setting=$row.Setting
   $saved=$script:state.PSObject.Properties[$setting]
   $key=if ($saved -and $null -ne $saved.Value) { [string]$saved.Value } else { $row.Default }
-  if ($key -and (!$script:keyMap.ContainsKey($key) -or $script:keyMap[$key] -eq 119)) { $key=$row.Default }
+  if ($key -and (!$script:keyMap.ContainsKey($key))) { $key=$row.Default }
   $script:state | Add-Member -NotePropertyName $setting -NotePropertyValue $key -Force
   $script:globalToggleHotkeys[$setting]=$row
   $row.Capture.Tag=$setting
@@ -38,7 +38,7 @@ function Set-GlobalToggleHotkey([string]$setting,[string]$key) {
 }
 
 function Update-GlobalToggleHotkeys($pressed) {
- if ($script:measuring -or $script:capturingHotkey -or $script:changelogOpen) { return }
+ if ($script:capturingHotkey -or $script:changelogOpen) { return }
  foreach ($row in $script:globalToggleHotkeys.Values) {
   if ($row.Code -and $pressed[$row.Code]) {
    $row.Control.IsChecked=!$row.Control.IsChecked

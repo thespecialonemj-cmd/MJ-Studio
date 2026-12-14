@@ -1,6 +1,7 @@
 ﻿param([string]$Source='', [string]$Target='', [switch]$NoUI, [switch]$Check, [switch]$LibraryOnly)
 $ErrorActionPreference='Stop'
 . (Join-Path $PSScriptRoot 'IconStorage.ps1')
+. (Join-Path $PSScriptRoot 'StateStorage.ps1')
 
 function Get-UpdatePath([string]$root,[string]$relative) {
  if ([string]::IsNullOrWhiteSpace($relative) -or [IO.Path]::IsPathRooted($relative) -or $relative -match '(^|[\\/])\.\.?([\\/]|$)|:') { throw ('Ungültiger Paketpfad: '+$relative) }
@@ -62,6 +63,50 @@ function Assert-GameClosed([string]$target) {
   if (!$path -or $path -eq (Join-Path $target 'GameManager.exe') -or $path -eq (Join-Path $target 'RecoilStudio.exe')) { throw 'Bitte Game Manager im Zielordner schließen und das Update erneut starten.' }
  }
 }
+function Reset-LegacyRecoil($document,[string]$target) {
+ if ($document.Version -eq 5) { return $false }
+ if ($document.Version -notin @(1,2,3,4) -or $document.Profiles -isnot [array] -or
+     ($document.Version -eq 4 -and $document.Games -isnot [array])) {
+  throw 'Unbekanntes Profilformat. Recoildaten wurden nicht verändert.'
+ }
+ if ($document.Version -lt 4) {
+  $libraryPath=Get-UpdatePath $target 'data\calibrations.json'
+  $library=$null
+  if (Test-Path -LiteralPath $libraryPath -PathType Leaf) {
+   try { $library=Get-Content -LiteralPath $libraryPath -Raw -Encoding UTF8 | ConvertFrom-Json } catch { }
+  }
+  $games=@(foreach ($group in ($document.Profiles | Group-Object CalibrationId)) {
+   $record=$library.Calibrations | Where-Object Id -eq $group.Name | Select-Object -First 1
+   $name=if ($record.Name) { [string]$record.Name } else { 'Importierte Waffen' }
+   $id=[guid]::NewGuid().ToString()
+   foreach ($profile in $group.Group) { $profile | Add-Member -NotePropertyName GameId -NotePropertyValue $id -Force }
+   [pscustomobject]@{Id=$id;Name=$name;Icon='';Mappings=@()}
+  })
+  $active=$document.Profiles | Where-Object Id -eq $document.ActiveId | Select-Object -First 1
+  $document | Add-Member -NotePropertyName Games -NotePropertyValue $games -Force
+  $document | Add-Member -NotePropertyName ActiveGameId -NotePropertyValue ([string]$(if ($active) {$active.GameId} elseif ($games.Count) {$games[0].Id})) -Force
+ }
+ foreach ($profile in $document.Profiles) {
+  foreach ($property in @('Standing','Crouching','Scope2Standing','Scope2Crouching','SideStanding','SideCrouching')) {
+   $profile | Add-Member -NotePropertyName $property -NotePropertyValue @() -Force
+  }
+  $profile.PSObject.Properties.Remove('Randomization')
+ }
+ $document.Version=5
+ return $true
+}
+
+function Get-RecoilResetFiles([string]$target,[bool]$resetProfiles) {
+ $data=Get-UpdatePath $target 'data'
+ if (!(Test-Path -LiteralPath $data -PathType Container)) { return }
+ foreach ($entry in Get-ChildItem -LiteralPath $data -File -Force) {
+  if ($entry.Name -match '^calibrations\.json(?:\.bak|\.tmp|\.[a-f0-9]{32}\.tmp)?$' -or
+      ($resetProfiles -and $entry.Name -match '^profiles\.json\.(?:(?:v1\.|before-table\.|before-games\.)?bak|tmp|[a-f0-9]{32}\.tmp)$')) {
+   'data\'+$entry.Name
+  }
+ }
+}
+
 function Get-GameUpdatePlan([string]$source,[string]$target) {
  $source=[IO.Path]::GetFullPath($source).TrimEnd('\'); $target=[IO.Path]::GetFullPath($target).TrimEnd('\')
  if ($source -eq $target -or $source.StartsWith($target+'\',[StringComparison]::OrdinalIgnoreCase) -or $target.StartsWith($source+'\',[StringComparison]::OrdinalIgnoreCase)) { throw 'Neue und alte Version müssen in getrennten Ordnern liegen, nicht ineinander.' }
@@ -94,7 +139,7 @@ function Get-GameUpdatePlan([string]$source,[string]$target) {
   $path=Get-UpdatePath $target $relative
   if(Test-Path -LiteralPath $path -PathType Container){Assert-UpdateTree $path;$retiredDirectories+=@($relative)}
  }
- $configs=0
+ $configs=0; $resetProfiles=$false
  foreach ($spec in $schema.Files) {
   $relative=([string]$spec.Path).Replace('/','\')
   if ($relative -notlike 'data\*.json' -or $seen.ContainsKey($relative)) { throw 'Ungültiger Konfigurationspfad im Update-Schema.' }
@@ -102,14 +147,34 @@ function Get-GameUpdatePlan([string]$source,[string]$target) {
   if (Test-Path -LiteralPath $path) {
    $document=Get-Content -LiteralPath $path -Raw -Encoding UTF8 | ConvertFrom-Json
    if ($document -isnot [pscustomobject]) { throw ('Konfigurationsdatei ist kein JSON-Objekt: '+$relative) }
+  } elseif ($schema.ResetLegacyRecoil -and $relative -eq 'data\profiles.json') {
+   $candidates=@(Get-StateRecoveryCandidates $path)
+   if (!$candidates.Count) { continue }
+   $document=$null
+   foreach ($candidate in $candidates) {
+    try {
+     $recovery=Get-Content -LiteralPath $candidate.FullName -Raw -Encoding UTF8 | ConvertFrom-Json
+     if ($recovery.Version -in @(1,2,3,4,5) -and $recovery.Profiles -is [array] -and
+         ($recovery.Version -lt 4 -or $recovery.Games -is [array])) {
+      $document=$recovery
+      break
+     }
+    } catch { }
+   }
+   if (!$document) { throw 'Die Profilkonfiguration fehlt und konnte aus keiner Sicherungsdatei gelesen werden.' }
   } elseif ($spec.CreateIfMissing) { $document=[pscustomobject]@{} } else { continue }
-  $changed=Merge-UpdateDefaults $document $spec
+  if ($schema.ResetLegacyRecoil -and $relative -eq 'data\profiles.json') { $resetProfiles=Reset-LegacyRecoil $document $target }
+  $changed=(Merge-UpdateDefaults $document $spec) -or ($resetProfiles -and $relative -eq 'data\profiles.json')
   if($relative -eq 'data\profiles.json' -and (Clear-LegacyGameIcons $document)){$changed=$true}
   if ($changed -or !(Test-Path -LiteralPath $path)) {
    $files.Add([pscustomobject]@{ Relative=$relative; Source=$null; Bytes=(ConvertTo-UpdateBytes $document); ExpectedHash=''; Target=$path }); $configs++
   }
  }
- return [pscustomobject]@{ Source=$source; Target=$target; Files=$files; Configurations=$configs;RetiredDirectories=$retiredDirectories }
+ $resetFiles=@(if ($schema.ResetLegacyRecoil) { Get-RecoilResetFiles $target $resetProfiles })
+ foreach ($relative in $resetFiles) {
+  $files.Add([pscustomobject]@{Relative=$relative;Target=(Get-UpdatePath $target $relative);Delete=$true})
+ }
+ return [pscustomobject]@{ Source=$source; Target=$target; Files=$files; Configurations=$configs;RetiredDirectories=$retiredDirectories; ResetRecoil=($resetProfiles -or $resetFiles.Count -gt 0) }
 }
 function Clear-OldUpdateBackups([string]$target,[string]$currentBackup) {
  $root=Get-UpdatePath $target 'UpdateBackups'
@@ -151,8 +216,11 @@ function Invoke-GameUpdate([string]$source,[string]$target,[switch]$Check) {
   $data=Join-Path $target 'data'
   $dataPaths=@(if (Test-Path -LiteralPath $data) { Get-ChildItem -LiteralPath $data -File -Recurse -Force | ForEach-Object { $_.FullName.Substring($target.Length+1) } })
   $dataPaths+=@($plan.Files | Where-Object { $_.Relative -like 'data\*' } | ForEach-Object Relative)
+  $deletedDataPaths=@{}
+  foreach ($file in $plan.Files) { if ($file.Delete) { $deletedDataPaths[$file.Relative]=$true } }
   foreach ($relative in $dataPaths | Select-Object -Unique) {
    if(@($plan.RetiredDirectories | Where-Object {$relative.StartsWith($_+'\',[StringComparison]::OrdinalIgnoreCase)}).Count){continue}
+   if ($deletedDataPaths.ContainsKey($relative)) { continue }
    $stagedPath=Get-UpdatePath $stage $relative
    $path=if (Test-Path -LiteralPath $stagedPath) { $stagedPath } else { Get-UpdatePath $target $relative }
    $installedManifest.Files+=@([pscustomobject]@{ Path=$relative; SHA256=(Get-FileHash -LiteralPath $path).Hash })
@@ -188,8 +256,9 @@ function Invoke-GameUpdate([string]$source,[string]$target,[switch]$Check) {
    $applied.Add([pscustomobject]@{Relative=$relative;Target=$path;Directory=$true;Backup=$retired})
   }
   # The installation is committed. A cleanup error must not trigger rollback.
-  try { $backupsCleared=Clear-OldUpdateBackups $target $backup } catch { $backupsCleared=$false }
-  return [pscustomobject]@{ Backup=$backup; Files=$plan.Files.Count; Configurations=$plan.Configurations; OldBackupsCleared=$backupsCleared }
+  $keepBackup=if (!$plan.ResetRecoil) { $backup } else { '' }
+  try { $backupsCleared=Clear-OldUpdateBackups $target $keepBackup } catch { $backupsCleared=$false }
+  return [pscustomobject]@{ Backup=$keepBackup; Files=$plan.Files.Count; Configurations=$plan.Configurations; OldBackupsCleared=$backupsCleared }
  } catch {
   $failure=$_; $rollbackErrors=@()
   for ($i=$applied.Count-1;$i -ge 0;$i--) {
@@ -208,7 +277,7 @@ function New-UpdaterWindow([string]$source) {
  Add-Type -AssemblyName PresentationFramework,PresentationCore,WindowsBase,System.Windows.Forms
  [xml]$markup=@'
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Game Manager · Update" Width="680" SizeToContent="Height" MinHeight="390" MaxHeight="650" ResizeMode="NoResize" WindowStartupLocation="CenterScreen" Background="#10151E" Foreground="#E7EDF7" FontFamily="Segoe UI">
- <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="28"><TextBlock Text="Game Manager aktualisieren" FontSize="24" FontWeight="SemiBold"/><TextBlock Text="Den Ordner der vorhandenen Version auswählen. Die neue Version muss separat entpackt bleiben." Margin="0,12,0,18" Foreground="#A4B4C9"/><TextBlock Text="Vorhandene Installation"/><DockPanel><Button x:Name="Browse" CommandParameter="Browse" DockPanel.Dock="Right" Content="Auswählen …"/><TextBox x:Name="TargetFolder" IsReadOnly="True" Margin="0,4,10,4"/></DockPanel><TextBlock TextWrapping="Wrap" Text="Profile, Kalibrierungen, Hotkeys und eigene Bilder bleiben erhalten. Nur fehlende Standardfelder werden ergänzt. Vorher wird eine Sicherung unter UpdateBackups erstellt. Nach erfolgreicher Installation werden ältere Updatesicherungen gelöscht." Foreground="#A4B4C9" Margin="0,14,0,8"/><TextBlock x:Name="Result" TextWrapping="Wrap" Foreground="#60CDFF" Margin="0,8"/><Button x:Name="Apply" CommandParameter="Update" Content="Update installieren" HorizontalAlignment="Right" IsEnabled="False"/></StackPanel></ScrollViewer>
+ <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="28"><TextBlock Text="Game Manager aktualisieren" FontSize="24" FontWeight="SemiBold"/><TextBlock Text="Den Ordner der vorhandenen Version auswählen. Die neue Version muss separat entpackt bleiben." Margin="0,12,0,18" Foreground="#A4B4C9"/><TextBlock Text="Vorhandene Installation"/><DockPanel><Button x:Name="Browse" CommandParameter="Browse" DockPanel.Dock="Right" Content="Auswählen …"/><TextBox x:Name="TargetFolder" IsReadOnly="True" Margin="0,4,10,4"/></DockPanel><TextBlock TextWrapping="Wrap" Text="Spiel- und Waffenprofile, Hotkeys und eigene Bilder bleiben erhalten. Beim Wechsel auf Counts/s werden die alten Recoilpunkte und Kalibrierungen gelöscht." Foreground="#A4B4C9" Margin="0,14,0,8"/><TextBlock x:Name="Result" TextWrapping="Wrap" Foreground="#60CDFF" Margin="0,8"/><Button x:Name="Apply" CommandParameter="Update" Content="Update installieren" HorizontalAlignment="Right" IsEnabled="False"/></StackPanel></ScrollViewer>
 </Window>
 '@
  $window=[Windows.Markup.XamlReader]::Load([Xml.XmlNodeReader]::new($markup))
@@ -228,7 +297,8 @@ function New-UpdaterWindow([string]$source) {
   $apply.IsEnabled=$false; $window.Cursor=[Windows.Input.Cursors]::Wait
   try {
    $update=Invoke-GameUpdate ([string]$window.Tag) $box.Text
-   $result.Text='Update erfolgreich. Sicherung unter UpdateBackups gespeichert.'
+   $result.Text='Update erfolgreich.'
+   if ($update.Backup) { $result.Text+=' Sicherung unter UpdateBackups gespeichert.' }
    if (!$update.OldBackupsCleared) { $result.Text+=' Einige ältere Sicherungen konnten nicht gelöscht werden.' }
    $result.ToolTip=$update.Backup
   }

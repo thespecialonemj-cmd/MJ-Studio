@@ -15,7 +15,7 @@ function New-RecoilOverlay {
         ShowActivated="False" ShowInTaskbar="False" Focusable="False"
         Left="-10000" Top="-10000" SizeToContent="WidthAndHeight"
         FontFamily="Segoe UI Variable, Segoe UI" UseLayoutRounding="True">
- <Border x:Name="RecoilBackdrop" CornerRadius="7" Padding="12,8" Width="140">
+ <Border x:Name="RecoilBackdrop" CornerRadius="7" Padding="12,8" Width="155">
   <StackPanel>
    <TextBlock x:Name="RecoilPoint" Foreground="#F4F7FF" FontSize="14" FontWeight="SemiBold"/>
    <TextBlock x:Name="RecoilSpeed" Foreground="#60CDFF" FontSize="13" Margin="0,3,0,0"/>
@@ -88,7 +88,7 @@ function Update-RecoilOverlay([bool]$gameActive,[IntPtr]$foreground,[double]$now
   $running=$run -and $run.Foreground -eq $foreground -and $run.Point -ge 1 -and $null -ne $run.Speed
   $output=if ($running) { $run } else { $script:lastRecoilOutput }
   $point=if ($output) { 'Punkt {0}' -f $output.Point } else { 'Recoil bereit' }
-  $speed=if ($output) { '{0:0.##} °/s' -f $output.Speed } else { '0 °/s' }
+  $speed=if ($output) { '{0:0.##} Counts/s' -f $output.Speed } else { '0 Counts/s' }
   $timeVisibility=if ($script:state.RecoilOverlayTimerEnabled) { 'Visible' } else { 'Collapsed' }
   if ($overlay.Time.Visibility -ne $timeVisibility) {
    $overlay.Time.Visibility=$timeVisibility
@@ -403,7 +403,7 @@ function New-OverlayPositionDialog([switch]$Recoil) {
   TravelX=$surface.Width-$marker.Width-2*$inset
   TravelY=$surface.Height-$marker.Height-2*$inset
   WeaponName=if ($Recoil) { 'Punkt 1' } elseif ($script:state.ActiveId) { Get-OverlayWeaponName } else { 'Profilname' }
-  StanceName=if ($Recoil) { '12,3 °/s' } else { $ActiveStance.Text }
+  StanceName=if ($Recoil) { '12,3 Counts/s' } else { $ActiveStance.Text }
   DefaultY=if ($Recoil) { 1.0 } else { 0.0 }
   Horizontal=$dialog.FindName('OverlayPositionX')
   Vertical=$dialog.FindName('OverlayPositionY')

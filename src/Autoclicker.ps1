@@ -13,14 +13,14 @@
  Refresh-AutoclickerKey
 }
 function Test-AutoclickerKey([string]$key) {
- if (!$script:keyMap.ContainsKey($key) -or $script:keyMap[$key] -in @(1,119)) {
-  throw 'Wähle eine andere Taste. Die linke Maustaste ist die Ausgabe, F8 ist für die Kalibrierung reserviert.'
+ if (!$script:keyMap.ContainsKey($key) -or $script:keyMap[$key] -eq 1) {
+  throw 'Wähle eine andere Taste. Die linke Maustaste ist die Ausgabe.'
  }
 }
 function Refresh-AutoclickerKey {
  $key=[string]$script:state.AutoclickerKey
  $code=[int]$script:keyMap[$key]
- $AutoclickerKeyLabel.Text=if ($code -and $code -notin @(1,119)) {
+ $AutoclickerKeyLabel.Text=if ($code -and $code -ne 1) {
   Get-KeyDisplayName $key
  } else { 'Kein Hotkey zugewiesen' }
  $RemoveAutoclickerKey.IsEnabled=[bool]$key
@@ -49,8 +49,7 @@ function Stop-Autoclicker {
  if ($script:autoclickerDown) { $null=Send-AutoclickerButton $false }
 }
 function Test-AutoclickerTarget([IntPtr]$foreground) {
- return (!$script:measuring -and !$script:capturingHotkey -and !$script:changelogOpen -and
-  !($ProfilesTab.IsSelected -and $CalibrationTab.IsSelected) -and
+ return (!$script:capturingHotkey -and !$script:changelogOpen -and
   $foreground -ne [IntPtr]::Zero -and $foreground -eq $script:autoclickerWindow -and
   $script:state.ActiveGameId -eq $script:autoclickerGame)
 }
@@ -73,7 +72,7 @@ function Invoke-AutoclickerPhase([IntPtr]$foreground=([MouseNative]::GetForegrou
 }
 function Update-Autoclicker($pressed,[bool]$gameActive,[IntPtr]$foreground) {
  $code=[int]$script:keyMap[[string]$script:state.AutoclickerKey]
- $toggle=$code -and $code -notin @(1,119) -and $pressed[$code]
+ $toggle=$code -and $code -ne 1 -and $pressed[$code]
  if ($script:autoclickerWindow -ne [IntPtr]::Zero -or $script:autoclickerDown) {
   if ($toggle -or !$gameActive -or !(Test-AutoclickerTarget $foreground)) { Stop-Autoclicker }
   return

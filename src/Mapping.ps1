@@ -40,7 +40,7 @@ namespace RecoilStudio {
    if(minimumTapMs<0 || minimumTapMs>1000)throw new ArgumentException("Invalid tap duration.");
    var next=new Dictionary<int,int>();
    for(int i=0;i<inputs.Length;i++) {
-    if(inputs[i]==outputs[i] || inputs[i]==119 || outputs[i]==119 || ((outputs[i]&ComboFlag)!=0 && (outputs[i]&255)==119)) throw new ArgumentException("Invalid mapping.");
+    if(inputs[i]==outputs[i]) throw new ArgumentException("Invalid mapping.");
     if(durations[i]<0 || durations[i]>60000)throw new ArgumentException("Invalid delay.");
     next.Add(inputs[i],outputs[i]);
    }
@@ -296,7 +296,6 @@ function Get-MappingOutputCode([string]$key,[switch]$AllowCombinations) {
  }
  $keys=$key -split '\s*\+\s*'
  $main=[int]$script:keyMap[$keys[-1]]
- if ($main -eq 119) { throw 'F8 bleibt für die Kalibrierung reserviert.' }
  if (!$main -or $main -in @(16,17,18,91,92,160,161,162,163,164,165)) {
   throw 'Eine Kombination braucht Strg, Umschalt oder Alt und eine weitere Tastatur- oder Maustaste.'
  }
@@ -337,7 +336,6 @@ function Read-MappingRows($rows,[switch]$AllowCombinations) {
   if (!$inputKey -or !$outputKey) { continue }
   if (!$script:mappingKeyMap.ContainsKey($inputKey)) { throw 'Bitte eine gültige Eingabetaste auswählen.' }
   $outputCode=Get-MappingOutputCode $outputKey -AllowCombinations:$AllowCombinations
-  if ($inputKey -eq 'F8' -or $outputKey -eq 'F8') { throw 'F8 bleibt für die Kalibrierung reserviert.' }
   if ($inputKey -eq $outputKey -or $script:mappingKeyMap[$inputKey] -eq $outputCode) { throw 'Eingabe und Ausgabe müssen unterschiedlich sein.' }
   if ($row.Enabled) {
    if ($sources.ContainsKey($script:mappingKeyMap[$inputKey])) { throw "Die Eingabe $(Get-KeyDisplayName $inputKey) ist mehrfach aktiv zugeordnet." }
@@ -369,9 +367,8 @@ function Update-MappingContext($game=(Current-Game)) {
  if($null -ne $script:mappingIncludesGame -and $script:mappingIncludesGame -ne [bool]$ProfilesTab.IsSelected){Apply-GameMapping;return}
  if (![RecoilStudio.KeyboardMapping]::HasRules) { return }
  $handle=[Windows.Interop.WindowInteropHelper]::new($window).Handle
- $calibrationActive=$ProfilesTab.IsSelected -and $CalibrationTab.IsSelected
  $invalid=$script:globalMappingInvalid -or ($ProfilesTab.IsSelected -and $script:mappingInvalid)
- [RecoilStudio.KeyboardMapping]::SetContext($handle, [bool](!$calibrationActive -and !$script:measuring -and !$invalid -and !$script:capturingHotkey))
+ [RecoilStudio.KeyboardMapping]::SetContext($handle, [bool](!$invalid -and !$script:capturingHotkey))
 }
 function Refresh-Mapping {
  $game=Current-Game
@@ -409,7 +406,7 @@ function Try-SaveMapping {
  }
 }
 function New-MappingKeyChoices($keyMap) {
- foreach($key in ($keyMap.Keys | Where-Object { $_ -ne 'F8' } | Sort-Object)){
+ foreach($key in ($keyMap.Keys | Sort-Object)){
   $label=Get-KeyDisplayName $key
   $caption=if($label -ne $key -and $keyMap.ContainsKey($label)){"$label · Taste"}else{$label}
   [RecoilStudio.MappingKeyChoice]::new($key,$label,$caption)
@@ -439,7 +436,7 @@ function Initialize-MappingUI {
  Initialize-MappingKeys
  $script:mappingRows=[Collections.ObjectModel.ObservableCollection[object]]::new()
  $script:loadingMapping=$false; $script:mappingInvalid=$false
- $window.Resources['MappingKeys']=@($script:mappingKeyMap.Keys | Where-Object { $_ -ne 'F8' } | Sort-Object)
+ $window.Resources['MappingKeys']=@($script:mappingKeyMap.Keys | Sort-Object)
  Refresh-MappingKeyChoices
  $MappingHoldInput.Add_TextChanged({Save-MappingHoldSettings})
  $MappingTable.ItemsSource=$script:mappingRows

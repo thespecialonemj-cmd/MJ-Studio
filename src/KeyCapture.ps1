@@ -9,7 +9,6 @@
 }
 function Get-CapturedKeyName([int]$code) {
  $code=switch($code) {160 {16};161 {16};162 {17};163 {17};164 {18};165 {18};default {$code}}
- if($code -eq 119) { throw 'F8 bleibt für die Kalibrierung reserviert.' }
  $name=@($script:keyMap.Keys | Where-Object { $script:keyMap[$_] -eq $code } | Sort-Object)[0]
  if(!$name) { throw 'Diese Eingabe wird nicht unterstützt.' }
  return $name
@@ -177,7 +176,7 @@ function New-KeyCaptureWindow($draft) {
  return $dialog
 }
 function Show-KeyCapture([string]$mode,[string]$stance='',$row=$null,[string]$field='',[Windows.Window]$owner=$null) {
- Stop-Recoil;Stop-Measurement;$script:recoilLatched=$true
+ Stop-Recoil;$script:recoilLatched=$true
  $allowCombination=$mode -eq 'Mapping' -and $field -eq 'Output' -and !(Test-GlobalMappingRow $row)
  $draft=[pscustomobject]@{AllowCombination=$allowCombination;PendingModifier=0;Mode=$mode;Stance=$stance;Row=$row;Field=$field;Owner=$owner;Key='';Armed=$false;Recording=$true;Timer=$null}
  $dialog=New-KeyCaptureWindow $draft
@@ -210,7 +209,7 @@ function Show-MappingKeyCapture($row,[string]$field) {
  $null=Show-KeyCapture 'Mapping' '' $row $field
 }
 function Update-StanceHotkeys($pressed,[bool]$typing,[bool]$rightMouseDown=([MouseNative]::IsButtonHeld(2))) {
- if(!(Test-GameProcessForeground) -or !(Test-GameRecoilEnabled (Current-Game)) -or !$HotkeysEnabled.IsChecked -or $typing -or $script:measuring -or $script:capturingHotkey) {return}
+ if(!(Test-GameProcessForeground) -or !(Test-GameRecoilEnabled (Current-Game)) -or !$HotkeysEnabled.IsChecked -or $typing -or $script:capturingHotkey) {return}
  $stand=$false;$crouch=$false
  foreach($key in $script:state.StandingKeys) {
   $code=$script:keyMap[$key]

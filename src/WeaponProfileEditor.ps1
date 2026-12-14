@@ -55,7 +55,6 @@ function Save-WeaponProfileForm {
  $profile=if ($original) { $original | Select-Object * } else { New-Profile $name }
  $profile.Name=$name
  $profile.GameId=$draft.GameId
- if (!$original) { $profile.CalibrationId=(Current-Game).CalibrationId }
  $relative=if ($draft.Image.Bitmap) { Save-ImportedWeaponImage $draft.Image.Bitmap } else { $draft.Image.RelativePath }
  $profile | Add-Member -NotePropertyName WeaponImage -NotePropertyValue $relative -Force
  if ($original) {

@@ -16,7 +16,7 @@ try{
  Assert (!(Test-GameCrosshairEnabled (Current-Game)) -and $state.Crosshair.HideKey -eq 'MouseRight' -and $state.Crosshair.HideMode -eq 'Hold') 'first-run defaults disable crosshair per game and use right mouse with hold'
  Assert (!$window.FindName('CrosshairEnabled') -and !$state.Crosshair.PSObject.Properties['Enabled']) 'the design page has no global enable control or setting'
  Assert ($state.Crosshair.OffsetX -eq 0 -and $state.Crosshair.OffsetY -eq 0) 'default position is the exact monitor center'
- $invalid=Get-CrosshairSettings ([pscustomobject]@{Shape='bad';Size=500;Stroke=0;Color='white';HideKey='F8';HideMode='bad';OffsetX='NaN';Enabled='true'})
+ $invalid=Get-CrosshairSettings ([pscustomobject]@{Shape='bad';Size=500;Stroke=0;Color='white';HideKey='UnbekannteTaste';HideMode='bad';OffsetX='NaN';Enabled='true'})
  Assert ($invalid.Shape -eq 'Cross' -and $invalid.Size -eq 24 -and $invalid.Stroke -eq 2 -and $invalid.Color -eq '#60FF90' -and $invalid.HideKey -eq 'MouseRight' -and $invalid.HideMode -eq 'Hold' -and !$invalid.Enabled) 'invalid saved settings normalize without breaking startup'
  $display=[MJStudio.CrosshairNative]::DisplayForWindow([IntPtr]::Zero)
  Assert ($display.Width -gt 0 -and $display.Height -gt 0) 'physical monitor resolution can be queried'
@@ -59,6 +59,10 @@ try{
  Assert (@($events|Where-Object {$_ -eq 2}).Count -eq 1) 'native repeat filtering produces a single toggle event'
  [MouseNative]::TrackButton(2,$false);$null=[MouseNative]::DrainInputEvents()
  $CrosshairHideMode.SelectedIndex=1
+ $creation=New-GameEditorWindow $null
+ $creation.FindName('NameInput').Text='Crosshair fixture'
+ Save-GameEditor $creation $null
+ $creation.Close()
  $originalGame=Current-Game
  $editor=New-GameEditorWindow $originalGame
  Assert (!$editor.FindName('ShowCrosshairInput').IsChecked) 'game edit displays the saved disabled state'
@@ -76,7 +80,8 @@ try{
  Assert (!(Test-GameCrosshairEnabled $originalGame) -and !(Get-Content $storage -Raw -Encoding UTF8|ConvertFrom-Json).Games[0].ShowCrosshair) 'game visibility saves independently of invalid design input'
  $CrosshairOffsetX.Text='-37';Save-CrosshairForm
  Set-CrosshairHideKey 'Shift';Assert ($CrosshairHideKey.Text -eq 'Shift') 'modifier hotkeys have readable labels'
- Assert-Throws {Set-CrosshairHideKey 'F8'} 'reserved calibration key cannot become crosshair hotkey'
+ Set-CrosshairHideKey 'F8'
+ Assert ($script:state.Crosshair.HideKey -eq 'F8') 'F8 is available as a crosshair hotkey'
  Set-CrosshairHideKey 'MouseX1';Assert ($state.Crosshair.HideKey -eq 'MouseX1' -and $CrosshairHideKey.Text -eq 'Maus 4') 'extra mouse buttons are supported'
  $draft=[pscustomobject]@{Mode='Crosshair'};Test-CaptureCandidate $draft 'MouseMiddle'
  $draft=[pscustomobject]@{Mode='Crosshair';Stance='';Row=$null;Field='';Owner=$null;Key='';Armed=$true;Recording=$true;Timer=$null}

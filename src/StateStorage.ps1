@@ -36,30 +36,11 @@ namespace RecoilStudio {
   public static void WriteJson(string path,string text){
    using(Lock(Path.GetDirectoryName(path))){if(Same(path,text))return;Commit(Stage(path,text),path);}
   }
-  public static void SavePair(string libraryPath,string library,string profilesPath,string profiles){
-   using(Lock(Path.GetDirectoryName(libraryPath))){
-    string previousLibrary=File.Exists(libraryPath)?ReadText(libraryPath):null;
-    bool libraryChanged=previousLibrary!=library,profilesChanged=!Same(profilesPath,profiles);
-    // Prepare both complete files before replacing either destination.
-    string libraryTemp=libraryChanged?Stage(libraryPath,library):null;
-    string profilesTemp=profilesChanged?Stage(profilesPath,profiles):null;
-    if(libraryChanged)Commit(libraryTemp,libraryPath);
-    try{if(profilesChanged)Commit(profilesTemp,profilesPath);}
-    catch(Exception saveError){
-     if(libraryChanged && previousLibrary!=null){
-      try{Commit(Stage(libraryPath,previousLibrary),libraryPath);}
-      catch(Exception rollbackError){throw new AggregateException("Speichern und Wiederherstellen fehlgeschlagen; Konfigurationsdateien und Sicherungen bleiben erhalten.",saveError,rollbackError);}
-     }
-     throw;
-    }
-   }
-  }
  }
 }
 '@
 }
-function Restore-MissingStateFile([string]$path,[string]$kind) {
- if(Test-Path -LiteralPath $path){return}
+function Get-StateRecoveryCandidates([string]$path) {
  $directory=Split-Path $path -Parent
  if(!(Test-Path -LiteralPath $directory)){return}
  $name=Split-Path $path -Leaf
@@ -67,12 +48,18 @@ function Restore-MissingStateFile([string]$path,[string]$kind) {
  if(Test-Path -LiteralPath ($path+'.tmp')){$candidates+=Get-Item -LiteralPath ($path+'.tmp')}
  $candidates+=@(Get-ChildItem -LiteralPath $directory -File -Filter ($name+'.*.tmp') | Sort-Object LastWriteTimeUtc -Descending)
  if(Test-Path -LiteralPath ($path+'.bak')){$candidates+=Get-Item -LiteralPath ($path+'.bak')}
- if(!$candidates.Count){return}
+ return $candidates
+}
+function Restore-MissingStateFile([string]$path) {
+ if (Test-Path -LiteralPath $path) { return }
+ $name=Split-Path $path -Leaf
+ $candidates=@(Get-StateRecoveryCandidates $path)
+ if (!$candidates.Count) { return }
  foreach($candidate in $candidates){
   $text=[RecoilStudio.StateFiles]::ReadText($candidate.FullName)
   try{
    $document=ConvertFrom-Json -InputObject $text -ErrorAction Stop
-   $valid=if($kind -eq 'Calibration'){$document.Version -eq 1 -and $null -ne $document.Calibrations}else{$document.Version -in @(1,2,3,4) -and ($null -ne $document.Profiles -or $null -ne $document.Games)}
+   $valid=$document.Version -eq 5 -and $document.Profiles -is [array] -and $document.Games -is [array]
    if(!$valid){continue}
   }catch{continue}
   # Copy through a fresh atomic write; preserve the recovery source itself.
