@@ -1,6 +1,13 @@
 ﻿{
-  "Version": "1.7.13",
+  "Version": "1.7.14",
   "Releases": [
+    {
+      "Version": "1.7.14",
+      "Date": "2026-12-14",
+      "Changes": [
+        "Die zufällige Geschwindigkeitsabweichung hat jetzt den Standard- und Mindestwert 1 Count/s. Kleinere Eingaben zeigen eine Fehlermeldung. Bereits gespeicherte Abweichungen unter 1 Count/s werden auf den neuen Mindestwert gesetzt."
+      ]
+    },
     {
       "Version": "1.7.13",
       "Date": "2026-12-14",

@@ -60,7 +60,7 @@
             "SideStanding": [],
             "SideCrouching": [],
             "Randomization": {
-              "Speed": 0.1,
+              "Speed": 1.0,
               "Angle": 0.1,
               "DurationMs": 10.0
             }

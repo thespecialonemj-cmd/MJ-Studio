@@ -95,7 +95,7 @@ try {
  foreach ($name in $schema.Files[0].RemoveProperties) { Assert (!$state.PSObject.Properties[$name]) 'retired root setting removed' }
  foreach ($name in $schema.Files[0].Collections.Profiles.RemoveProperties) { Assert (!$state.Profiles[0].PSObject.Properties[$name]) 'retired weapon setting removed' }
  foreach ($relative in $schema.RetiredFiles) { Assert (!(Test-Path -LiteralPath (Join-Path $target $relative))) 'retired program file removed' }
- Assert ($state.Profiles[0].Randomization.Speed -eq 0.1 -and $state.Profiles[0].Randomization.Angle -eq 0.1 -and $state.Profiles[0].Randomization.DurationMs -eq 10) 'shared defaults added to existing profiles'
+ Assert ($state.Profiles[0].Randomization.Speed -eq 1 -and $state.Profiles[0].Randomization.Angle -eq 0.1 -and $state.Profiles[0].Randomization.DurationMs -eq 10) 'shared defaults added to existing profiles'
  Assert ($state.Profiles.Count -eq 1 -and $state.Profiles[0].Name -eq 'Private weapon' -and $state.Profiles[0].FireRateRpm -eq 900) 'private profiles and RPM preserved; publisher profiles ignored'
  Assert (!$state.Games[0].PSObject.Properties['ShowWeaponCard'] -and $state.Profiles[0].Attachments[0] -eq 'personal-attachment') 'existing false values, arrays and recoil curves never overwritten'
  Assert ($state.Games[0].UseRecoil -eq $true -and !$state.PSObject.Properties['Analog'] -and !$state.PSObject.Properties['ControllerHiding']) 'updater keeps compatible recoil default without removed controller settings'
@@ -146,7 +146,7 @@ try {
  Assert ($legacyState.Games[0].ProcessPath -eq 'C:\Games\Personal\game.exe') 'updater preserves a personal process association'
  Assert ($legacyState.WeaponOverlayTransparency -eq 81.25) 'updater preserves a saved personal overlay transparency'
  Assert ($legacyState.RecoilOverlayEnabled -and $legacyState.RecoilOverlayPosition.X -eq 0.25 -and $legacyState.RecoilOverlayPosition.Y -eq 0.75) 'updater preserves a saved recoil overlay position and activation'
- Assert ($legacyState.Profiles[0].Randomization.Speed -eq 0.1 -and $legacyState.Profiles[0].Randomization.Angle -eq 0.1 -and $legacyState.Profiles[0].Randomization.DurationMs -eq 10 -and !$legacyState.Profiles[0].Randomization.PSObject.Properties['Standing']) 'old randomization values with angular units are reset on update'
+ Assert ($legacyState.Profiles[0].Randomization.Speed -eq 1 -and $legacyState.Profiles[0].Randomization.Angle -eq 0.1 -and $legacyState.Profiles[0].Randomization.DurationMs -eq 10 -and !$legacyState.Profiles[0].Randomization.PSObject.Properties['Standing']) 'old randomization values with angular units are reset on update'
  $crosshairStart=Start-Process -FilePath (Join-Path $legacyTarget 'GameManager.exe') -ArgumentList '--check' -WorkingDirectory $legacyTarget -WindowStyle Hidden -PassThru
  if(!$crosshairStart.WaitForExit(20000)){$crosshairStart.Kill();throw 'Crosshair migration startup timed out.'}
  Assert ($crosshairStart.ExitCode -eq 0) 'updated test-build settings load successfully'

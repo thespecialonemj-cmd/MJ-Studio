@@ -1,24 +1,28 @@
 ﻿$script:recoilRandom=[Random]::new()
+$script:randomizationMin=@{Speed=1.0;Angle=0.1;DurationMs=0.1}
 function Initialize-Randomization($profile) {
  $old=$profile.Randomization
- $shared=[pscustomobject]@{Speed=0.1;Angle=0.1;DurationMs=10.0}
+ $shared=[pscustomobject]@{Speed=1.0;Angle=0.1;DurationMs=10.0}
  foreach ($field in @('Speed','Angle','DurationMs')) {
   $maximum=switch ($field) { Speed {1000000}; Angle {360}; DurationMs {600000} }
   $candidates=@()
   foreach ($source in @($old,$old.Standing,$old.Crouching)) {
    $number=0.0
-   if ($source -and [double]::TryParse(([string]$source.$field).Replace(',','.'),[Globalization.NumberStyles]::Float,[Globalization.CultureInfo]::InvariantCulture,[ref]$number) -and ![double]::IsNaN($number) -and ![double]::IsInfinity($number) -and $number -ge 0.1 -and $number -le $maximum) { $candidates+=@($number) }
+   if ($source -and [double]::TryParse(([string]$source.$field).Replace(',','.'),[Globalization.NumberStyles]::Float,[Globalization.CultureInfo]::InvariantCulture,[ref]$number) -and ![double]::IsNaN($number) -and ![double]::IsInfinity($number) -and $number -ge $script:randomizationMin[$field] -and $number -le $maximum) { $candidates+=@($number) }
   }
   if ($candidates.Count) { $shared.$field=($candidates | Measure-Object -Maximum).Maximum }
  }
  $profile | Add-Member -NotePropertyName Randomization -NotePropertyValue $shared -Force
 }
 function Read-Randomization($settings) {
- $result=[pscustomobject]@{Speed=0.1;Angle=0.1;DurationMs=10.0}
+ $result=[pscustomobject]@{Speed=1.0;Angle=0.1;DurationMs=10.0}
  foreach ($field in @('Speed','Angle','DurationMs')) {
   $value=if ($null -eq $settings) { $result.$field } else { Read-CurveNumber $settings.$field 'Zufallsbereich' }
   $maximum=switch ($field) { Speed {1000000}; Angle {360}; DurationMs {600000} }
-  if ($value -lt 0.1 -or $value -gt $maximum) { throw "Zufallsbereich muss zwischen 0,1 und $maximum liegen." }
+  if ($value -lt $script:randomizationMin[$field] -or $value -gt $maximum) {
+   if ($field -eq 'Speed') { throw "Die Geschwindigkeitsabweichung muss zwischen 1 und $maximum Counts/s liegen." }
+   throw "Zufallsbereich muss zwischen 0,1 und $maximum liegen."
+  }
   $result.$field=$value
  }
  return $result
@@ -44,11 +48,12 @@ function Get-RandomizedCurve($rows,$settings,[Random]$random=$script:recoilRando
 }
 function Refresh-RandomizationInputs($profile) {
  $script:randomInputInvalid=$false
+ $settings=if ($profile) { $profile.Randomization } else { Read-Randomization $null }
  foreach ($entry in @(@($RandomSpeedInput,'Speed'),@($RandomAngleInput,'Angle'),@($RandomDurationInput,'DurationMs'))) {
   $entry[0].IsEnabled=$null -ne $profile
-  $entry[0].Text=if ($profile) { ([double]$profile.Randomization.($entry[1])).ToString('R',[Globalization.CultureInfo]::InvariantCulture) } else { '0.1' }
+  $entry[0].Text=([double]$settings.($entry[1])).ToString('R',[Globalization.CultureInfo]::InvariantCulture)
  }
- $RandomizationStatus.Text='Gemeinsam für Stehen und Knien · Mindestwert 0,1 · Standard: 0,1 Counts/s / 0,1° / 10 ms.'
+ $RandomizationStatus.Text='Gemeinsam für Stehen und Knien · Standard: 1 Count/s (Minimum 1) · 0,1° · 10 ms.'
  $RandomizationStatus.Foreground='#92A4BD'
 }
 function Save-RandomizationInputs {

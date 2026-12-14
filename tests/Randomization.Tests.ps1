@@ -8,7 +8,7 @@ $rows=@([pscustomobject]@{Speed=5.25;Angle=180.1;DurationMs=100.5},[pscustomobje
 $original=$rows | ConvertTo-Json -Compress
 $profile=[pscustomobject]@{}
 Initialize-Randomization $profile
-Assert ($profile.Randomization.Speed -eq 0.1 -and $profile.Randomization.Angle -eq 0.1 -and $profile.Randomization.DurationMs -eq 10) 'new profiles use shared defaults 0.1 / 0.1 / 10'
+Assert ($profile.Randomization.Speed -eq 1 -and $profile.Randomization.Angle -eq 0.1 -and $profile.Randomization.DurationMs -eq 10) 'new profiles use shared defaults 1 / 0.1 / 10'
 $settings=[pscustomobject]@{Speed=3;Angle=10;DurationMs=25}
 $random=[Random]::new(12345); $low=$false; $high=$false; $different=$false
 for ($i=0;$i -lt 120;$i++) {
@@ -26,7 +26,7 @@ for ($i=0;$i -lt 30;$i++) {
  $sample=Get-RandomizedCurve $edgeRows ([pscustomobject]@{Speed=1000000;Angle=360;DurationMs=600000}) $random
  Assert (($sample | Measure-Object DurationMs -Sum).Sum -le 1000000 -and $sample[0].DurationMs -gt 0 -and $sample[1].DurationMs -gt 0 -and $sample[0].Speed -eq 0 -and $sample[1].Speed -le 1000000) 'legal bounds and total duration respected'
 }
-foreach ($value in @('-1','0','0.05','NaN','Infinity','bad','1000001')) {
+foreach ($value in @('-1','0','0.05','0.999','NaN','Infinity','bad','1000001')) {
  $failed=$false
  try { $null=Read-Randomization ([pscustomobject]@{Speed=$value;Angle=0.1;DurationMs=10}) } catch { $failed=$true }
  Assert $failed 'invalid random ranges rejected'
@@ -38,9 +38,13 @@ Assert ($legacy.Randomization.Speed -eq 5 -and $legacy.Randomization.Angle -eq 0
 $legacy.Randomization.DurationMs=0; Initialize-Randomization $legacy
 Assert ($legacy.Randomization.DurationMs -eq 10) 'old disabled millisecond range receives new default'
 foreach ($field in @('Speed','Angle','DurationMs')) {
- $settings=[pscustomobject]@{Speed=0.1;Angle=0.1;DurationMs=10}
+ $settings=[pscustomobject]@{Speed=1;Angle=0.1;DurationMs=10}
  $settings.$field=0.099
  $failed=$false; try { $null=Read-Randomization $settings } catch { $failed=$true }
- Assert $failed 'every field rejects values below 0.1'
+ Assert $failed 'every field rejects a value below its minimum'
 }
+$profile.Randomization=[pscustomobject]@{Speed=0.5;Angle=0.2;DurationMs=15}
+Initialize-Randomization $profile
+Assert ($profile.Randomization.Speed -eq 1 -and $profile.Randomization.Angle -eq 0.2 -and $profile.Randomization.DurationMs -eq 15) 'saved speed below 1 is normalized without changing the other ranges'
+Assert ((Read-Randomization ([pscustomobject]@{Speed=1;Angle=0.1;DurationMs=0.1})).Speed -eq 1) 'exact lower bounds are accepted'
 Write-Output "PASS: $count randomization assertions."

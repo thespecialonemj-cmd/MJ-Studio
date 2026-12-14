@@ -1060,7 +1060,7 @@ try {
   Update-Recoil $false $true ([IntPtr]123) 3000
   Update-Recoil $true $true ([IntPtr]123) 3001
   Assert (($script:recoilRun.Playback.Targets | ConvertTo-Json -Compress) -ne ((New-RecoilPlayback $base).Targets | ConvertTo-Json -Compress)) 'real controller builds randomized playback snapshot'
-  $p.Randomization.Speed=0.1
+  $p.Randomization.Speed=1
 
  } finally { Set-Item Function:Get-RandomizedCurve $originalSampler; Set-Item -Path Function:Send-RecoilMovement -Value $originalSender; Stop-Recoil; $RecoilOverlayEnabled.IsChecked=$false }
  Assert ($null -eq $window.FindName('AnalysisTab') -and $null -eq $window.FindName('CurveEditor')) 'analysis and old text editor are removed'
@@ -1704,9 +1704,11 @@ try {
  Assert ($RandomSpeedInput.Text -eq '3') 'randomization is shared between stances'
 
  Assert ($RandomSpeedInput.Text -eq '3' -and ((Current-Profile).Standing | ConvertTo-Json -Depth 10 -Compress) -eq $baseTable) 'changing stance restores randomization and preserves basis table'
- $RandomSpeedInput.Text='0,05'
+ $RandomSpeedInput.Text='0,99'
  Assert ($script:randomInputInvalid -and !(Test-RecoilOutputAllowed) -and (Current-Profile).Randomization.Speed -eq 3) 'invalid ranges block playback and retain saved values'
- $RandomSpeedInput.Text='0,1'; $RandomAngleInput.Text='0,1'; $RandomDurationInput.Text='10'
+ Assert ($RandomizationStatus.Text -like '*zwischen 1*Counts/s*') 'subminimum speed shows a field-specific error'
+ $RandomSpeedInput.Text='1'; $RandomAngleInput.Text='0,1'; $RandomDurationInput.Text='10'
+ Assert (!$script:randomInputInvalid -and (Current-Profile).Randomization.Speed -eq 1) 'minimum speed is accepted after correction'
  $notes=Get-ReleaseNotes
  Assert ($script:appVersion -eq $notes.Version -and $BrandLogoButton.ToolTip -match [regex]::Escape($notes.Version)) 'installed version shown on logo tooltip'
  $changelog=New-ChangelogWindow
