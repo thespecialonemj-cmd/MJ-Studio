@@ -164,6 +164,7 @@ public static class MouseNative {
 Add-Type -TypeDefinition ($nativeSource + $script:mappingNativeSource + $script:analogNativeSource) -ReferencedAssemblies @('System.dll','System.Core.dll',[Windows.Interop.HwndSource].Assembly.Location,[Windows.Threading.Dispatcher].Assembly.Location)
 $script:storage = Join-Path (Split-Path $PSScriptRoot -Parent) 'data\profiles.json'
 . (Join-Path $PSScriptRoot 'StateStorage.ps1')
+. (Join-Path $PSScriptRoot 'Equalizer.ps1')
 . (Join-Path $PSScriptRoot 'Recoil.ps1')
 . (Join-Path $PSScriptRoot 'CurveEditor.ps1')
 . (Join-Path $PSScriptRoot 'Games.ps1')
@@ -424,6 +425,7 @@ function Refresh-Games {
  $GameTitle.Text=if ($g) { $g.Name } else { 'Noch kein Spiel angelegt' }
  $GameIcon.Source=Get-GameImage $g
  $OpenMapping.IsEnabled=$null -ne $g
+ $OpenEqualizer.IsEnabled=$null -ne $g
  $hip=if ([string]::IsNullOrWhiteSpace($g.HipSensitivityInfo)) { '—' } else { $g.HipSensitivityInfo }
  $ads=if ([string]::IsNullOrWhiteSpace($g.AdsSensitivityInfo)) { '—' } else { $g.AdsSensitivityInfo }
  $SensitivityInfo.Text='Empfindlichkeit Hüfte: '+$hip+' · Empfindlichkeit ADS: '+$ads
@@ -454,10 +456,11 @@ function Refresh-GameRecoilVisibility {
   Stop-Recoil;Close-NewWeaponForm;$script:recoilLatched=$true
   Hide-WeaponOverlay
   Hide-RecoilOverlay
-  $GameTabs.SelectedItem=$MappingTab
+  if (!$EqualizerTab.IsSelected) { $GameTabs.SelectedItem=$MappingTab }
  }
 }
 function Select-Game([string]$id) {
+ Flush-EqualizerEdits
  Commit-CurveTable
  Hide-CrosshairOverlay
  Close-NewWeaponForm
@@ -508,7 +511,7 @@ $GameTabs.Add_SelectionChanged({ param($sender,$eventArgs)
  if ([object]::ReferenceEquals($eventArgs.Source,$GameTabs)) {
   $recoilEnabled=Test-GameRecoilEnabled (Current-Game)
   if ($eventArgs.RemovedItems -contains $NewGameTab) { Close-GameCreation }
-  if (!$recoilEnabled -and !$MappingTab.IsSelected -and !$NewGameTab.IsSelected) { $GameTabs.SelectedItem=$MappingTab; return }
+  if (!$recoilEnabled -and !$MappingTab.IsSelected -and !$EqualizerTab.IsSelected -and !$NewGameTab.IsSelected) { $GameTabs.SelectedItem=$MappingTab; return }
   $GameHeader.Visibility=if ($NewGameTab.IsSelected) { 'Collapsed' } else { 'Visible' }
   if ($eventArgs.RemovedItems -contains $NewWeaponTab -and $script:weaponDraft) { Close-NewWeaponForm }
   Refresh-WeaponCardVisibility $recoilEnabled
@@ -538,6 +541,7 @@ function Invoke-GameManagerTick {
   $game=Current-Game
   if ([RecoilStudio.KeyboardMapping]::HasRules) { Update-MappingContext $game }
   $gameActive=Test-GameProcessForeground
+  if ($game.Equalizer.Enabled -or $script:eqApplied) { Update-GameEqualizer $game $gameActive }
   $gameUsesRecoil=Test-GameRecoilEnabled $game
   $GameProcessStatus.Text=if($gameActive){'Spielprozess aktiv'}elseif($game.ProcessPath){'Ausgabe pausiert · Spiel nicht im Vordergrund'}else{'Prozess zuordnen · Ausgabe gesperrt'}
   if ([RecoilStudio.KeyboardMapping]::LastError) { $MappingStatus.Text=[RecoilStudio.KeyboardMapping]::LastError; $MappingStatus.Foreground='#F4C77D' }
@@ -595,7 +599,7 @@ $script:timer = New-Object Windows.Threading.DispatcherTimer
 $script:timer.Interval=[TimeSpan]::FromMilliseconds(16)
 $script:timer.Add_Tick({ Invoke-GameManagerTick })
 $window.Add_Closing({ try { Commit-CurveTable } catch { $Status.Text=$_.Exception.Message } })
-$window.Add_Closed({ Stop-AnalogMovement; Close-CrosshairOverlay; Close-WeaponOverlay; Stop-Autoclicker; Stop-Recoil; Close-RecoilOverlay; $script:timer.Stop(); [MouseNative]::StopKeys(); if ($script:titleIcon) { [MouseNative]::DestroyIcon($script:titleIcon) | Out-Null; $script:titleIcon=[IntPtr]::Zero } })
+$window.Add_Closed({ Close-GameEqualizer; Stop-AnalogMovement; Close-CrosshairOverlay; Close-WeaponOverlay; Stop-Autoclicker; Stop-Recoil; Close-RecoilOverlay; $script:timer.Stop(); [MouseNative]::StopKeys(); if ($script:titleIcon) { [MouseNative]::DestroyIcon($script:titleIcon) | Out-Null; $script:titleIcon=[IntPtr]::Zero } })
 if (!@($script:state.Games | Where-Object Id -eq $script:state.ActiveGameId).Count) {
  $firstGame=$script:state.Games | Select-Object -First 1
  $script:state.ActiveGameId=[string]$firstGame.Id
@@ -607,6 +611,7 @@ Initialize-WeaponOverlay
 Initialize-RecoilOverlay
 Initialize-GlobalToggleHotkeys
 Initialize-Crosshair
+Initialize-GameEqualizer
 Initialize-ScopeUI
 $script:keyboardLabelLanguageChanged=[Windows.Input.InputLanguageEventHandler]{
  Refresh-MappingKeyChoices

@@ -37,6 +37,7 @@
      <Grid x:Name="GameIdentity" VerticalAlignment="Center" Margin="0,0,16,0"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><Image x:Name="GameIcon" Width="128" Height="128" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" Margin="0,0,10,0"/><StackPanel Grid.Column="1" VerticalAlignment="Center"><TextBlock x:Name="GameTitle" FontSize="23" FontWeight="SemiBold" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/><TextBlock x:Name="ActiveWeapon" Foreground="#60CDFF" FontSize="12" Margin="0,6,0,0"/><TextBlock x:Name="SensitivityInfo" Foreground="#A4B4C9" FontSize="12" Margin="0,5,0,0"/><TextBlock x:Name="FovInfo" Foreground="#A4B4C9" FontSize="12" Margin="0,5,0,0"/></StackPanel></Grid>
      <StackPanel x:Name="GameActions" Grid.Column="1" VerticalAlignment="Center">
       <Button x:Name="OpenMapping" CommandParameter="Mapping" Content="Mappings" HorizontalAlignment="Stretch" Margin="0,0,0,4"/>
+      <Button x:Name="OpenEqualizer" CommandParameter="Equalizer" Content="Equalizer" HorizontalAlignment="Stretch" Margin="0,0,0,4"/>
       <TextBlock x:Name="GameProcessStatus" Text="Prozess zuordnen · Ausgabe gesperrt" Foreground="#92A4BD" FontSize="11" MaxWidth="160" Margin="0,4,0,0"/>
      </StackPanel>
      <Border x:Name="WeaponCard" Grid.Row="1" Grid.ColumnSpan="2" Background="#11161E" BorderBrush="#304158" BorderThickness="1" CornerRadius="12" Padding="16" Margin="0,16,0,0"><StackPanel>
@@ -258,6 +259,45 @@
        <TextBlock x:Name="MappingStatus" Text="Änderungen werden automatisch gespeichert." Foreground="#A4B4C9" Margin="12,0,12,9"/>
       </StackPanel></Border>
      </StackPanel></ScrollViewer>
+    </TabItem>
+
+    <TabItem x:Name="EqualizerTab" Header="Equalizer" Visibility="Collapsed">
+     <Border Background="#171D26" BorderBrush="#304158" BorderThickness="1" CornerRadius="12" Padding="18" Margin="4,0,4,8">
+      <StackPanel>
+       <DockPanel>
+        <CheckBox x:Name="EqualizerEnabled" DockPanel.Dock="Right" Content="EQ für dieses Spiel aktivieren" VerticalAlignment="Center"/>
+        <TextBlock Text="Equalizer" FontSize="23" FontWeight="SemiBold"/>
+       </DockPanel>
+       <TextBlock Text="Wirkt auf den gesamten Ton des gewählten Ausgabegeräts." Foreground="#A4B4C9" Margin="0,3,0,14" TextWrapping="Wrap"/>
+       <Border Background="#10151E" BorderBrush="#293546" BorderThickness="1" CornerRadius="9" Padding="12">
+        <StackPanel>
+         <TextBlock Text="Ausgabegerät" Margin="0,0,0,5"/>
+         <DockPanel>
+          <Button x:Name="EqualizerSetup" DockPanel.Dock="Right" Content="EQ einrichten" Margin="8,0,0,0"/>
+          <Button x:Name="EqualizerRefresh" DockPanel.Dock="Right" Content="Geräte aktualisieren" Margin="8,0,0,0"/>
+          <ComboBox x:Name="EqualizerDevice" DisplayMemberPath="Name" SelectedValuePath="Id" AutomationProperties.Name="EQ-Ausgabegerät"/>
+         </DockPanel>
+         <TextBlock x:Name="EqualizerDeviceStatus" Foreground="#A4B4C9" Margin="0,8,0,0" TextWrapping="Wrap"/>
+        </StackPanel>
+       </Border>
+       <DockPanel Margin="0,15,0,8">
+        <TextBlock x:Name="EqualizerLiveStatus" DockPanel.Dock="Right" Foreground="#A9EFD9"/>
+        <TextBlock Text="Frequenzgang" FontSize="15" FontWeight="SemiBold"/>
+       </DockPanel>
+       <Border Background="#101923" BorderBrush="#293546" BorderThickness="1" CornerRadius="8" ClipToBounds="True">
+        <Canvas x:Name="EqualizerChart" Height="206" AutomationProperties.Name="EQ-Frequenzgang von 20 Hz bis 20 kHz"/>
+       </Border>
+       <DockPanel Margin="0,12,0,8">
+        <Button x:Name="EqualizerReset" DockPanel.Dock="Right" Content="Alle Bänder auf 0 dB"/>
+        <TextBlock Text="Frequenzbänder" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"/>
+       </DockPanel>
+       <Grid Margin="8,0,8,5" TextElement.Foreground="#A4B4C9">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="36"/><ColumnDefinition Width="100"/><ColumnDefinition Width="76"/><ColumnDefinition Width="*"/><ColumnDefinition Width="80"/></Grid.ColumnDefinitions>
+        <TextBlock Text="Nr."/><TextBlock Grid.Column="1" Text="Frequenz (Hz)"/><TextBlock Grid.Column="2" Text="Typ"/><TextBlock Grid.Column="3" Text="Pegel (dB)"/><TextBlock Grid.Column="4" Text="Q-Faktor"/>
+       </Grid>
+       <StackPanel x:Name="EqualizerBandRows"/>
+      </StackPanel>
+     </Border>
     </TabItem>
     </TabControl></StackPanel></ScrollViewer></Grid></TabItem>
     <TabItem x:Name="HotkeysTab" Header="Hotkeys" Tag="&#xE765;">
