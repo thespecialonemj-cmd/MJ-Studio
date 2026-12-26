@@ -1,6 +1,13 @@
 ﻿{
-  "Version": "1.7.14",
+  "Version": "1.7.15",
   "Releases": [
+    {
+      "Version": "1.7.15",
+      "Date": "2026-12-27",
+      "Changes": [
+        "Die Spieleliste bleibt auf derselben Höhe, wenn Recoil für ein Spiel deaktiviert ist. Die ausgeblendete Mausausgabe und die übrigen Recoil-Bedienelemente behalten ihren Platz in der Kopfzeile."
+      ]
+    },
     {
       "Version": "1.7.14",
       "Date": "2026-12-14",
