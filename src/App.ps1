@@ -448,7 +448,9 @@ function Refresh-GameRecoilVisibility {
  Sync-GameScope $game
  $enabled=Test-GameRecoilEnabled $game
  $visibility=if($enabled){[Windows.Visibility]::Visible}else{[Windows.Visibility]::Collapsed}
- foreach($control in @($RecoilTab.Content,$BackFromMapping,$ActiveWeapon,$RecoilEnabled,$RecoilStatus,$ActiveStancePanel)){$control.Visibility=$visibility}
+ foreach($control in @($RecoilTab.Content,$BackFromMapping,$ActiveWeapon)){$control.Visibility=$visibility}
+ $headerVisibility=if($enabled){[Windows.Visibility]::Visible}else{[Windows.Visibility]::Hidden}
+ foreach($control in @($RecoilEnabled,$RecoilStatus,$ActiveStancePanel)){$control.Visibility=$headerVisibility}
  Refresh-WeaponCardVisibility $enabled
  if(!$enabled){
   Stop-Recoil;Close-NewWeaponForm;$script:recoilLatched=$true

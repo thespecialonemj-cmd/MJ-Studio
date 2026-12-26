@@ -565,6 +565,9 @@ try {
  Assert ($WeaponCard.Visibility -eq 'Visible') 'returning from mapping restores the weapon card'
  Click $OpenMapping
  # Game mappings remain available when recoil is disabled.
+ $root=$window.Content
+ $root.Measure([Windows.Size]::new(1180,1000));$root.Arrange([Windows.Rect]::new(0,0,1180,1000));$root.UpdateLayout()
+ $gameListTop=$GameList.TranslatePoint([Windows.Point]::new(0,0),$root).Y
  $recoilGame=Current-Game
  $recoilSnapshot=$state.Profiles | ConvertTo-Json -Depth 12 -Compress
  $recoilDialog=New-GameEditorWindow $null
@@ -581,7 +584,10 @@ try {
   Assert ((Current-Game).HipFovInfo -eq '110' -and (Current-Game).AdsFovInfo -eq '75,5') 'editing saves FOV alongside other game options'
  } finally {Set-Item Function:New-GameEditorWindow $originalGameEditor}
  Assert (!(Test-GameRecoilEnabled $recoilGame) -and $MappingTab.IsSelected) 'saving game editor disables recoil and selects usable mapping page'
- Assert ($WeaponCard.Visibility -eq 'Collapsed' -and $ActiveStancePanel.Visibility -eq 'Collapsed' -and $OpenMapping.Visibility -eq 'Visible') 'recoil-off hides weapons, stance and overlay controls but leaves mapping available'
+ Assert ($WeaponCard.Visibility -eq 'Collapsed' -and $OpenMapping.Visibility -eq 'Visible') 'recoil-off hides weapons and leaves mapping available'
+ Assert ($RecoilEnabled.Visibility -eq 'Hidden' -and $RecoilStatus.Visibility -eq 'Hidden' -and $ActiveStancePanel.Visibility -eq 'Hidden') 'recoil-off preserves header space for hidden controls'
+ $root.UpdateLayout()
+ Assert ([Math]::Abs($GameList.TranslatePoint([Windows.Point]::new(0,0),$root).Y-$gameListTop) -lt 0.1) 'toggling recoil does not move the game list'
  Update-StanceHotkeys @{67=$true} $false
  Assert ($script:stance -eq 'Standing') 'stance hotkey is ignored with recoil disabled'
  Update-WeaponOverlay $true ([IntPtr]123) 60
