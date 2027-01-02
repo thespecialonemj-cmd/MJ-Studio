@@ -450,11 +450,10 @@ function Refresh-GameRecoilVisibility {
  $visibility=if($enabled){[Windows.Visibility]::Visible}else{[Windows.Visibility]::Collapsed}
  foreach($control in @($RecoilTab.Content,$BackFromMapping,$ActiveWeapon)){$control.Visibility=$visibility}
  $headerVisibility=if($enabled){[Windows.Visibility]::Visible}else{[Windows.Visibility]::Hidden}
- foreach($control in @($RecoilEnabled,$RecoilStatus,$ActiveStancePanel)){$control.Visibility=$headerVisibility}
+ foreach($control in @($RecoilEnabled,$RecoilStatus,$ActiveStancePanel,$RecoilOverlayControls)){$control.Visibility=$headerVisibility}
  Refresh-WeaponCardVisibility $enabled
  if(!$enabled){
   Stop-Recoil;Close-NewWeaponForm;$script:recoilLatched=$true
-  Hide-WeaponOverlay
   Hide-RecoilOverlay
   $GameTabs.SelectedItem=$MappingTab
  }
@@ -462,6 +461,7 @@ function Refresh-GameRecoilVisibility {
 function Select-Game([string]$id) {
  Commit-CurveTable
  Hide-CrosshairOverlay
+ Hide-WeaponOverlay
  Close-NewWeaponForm
  Stop-Recoil; $script:recoilLatched=$true
  $script:state.ActiveGameId=$id; $GameTabs.SelectedItem=$RecoilTab; Refresh-Games; Save-State
@@ -548,14 +548,14 @@ function Invoke-GameManagerTick {
   $inputEvents=[MouseNative]::DrainInputEvents()
   foreach ($code in $inputEvents) { if ($code -gt 0) { $pressed[$code]=$true } }
   $typing=$window.IsActive -and [Windows.Input.Keyboard]::FocusedElement -is [Windows.Controls.TextBox]
-  if ($gameUsesRecoil -and $gameActive -and $inputEvents.Count) {
+  if ($gameActive -and $inputEvents.Count) {
    $togglePressed=$pressed
    if ($inputEvents -contains [MouseNative]::ShiftPressedWhileAiming) {
     $togglePressed=$pressed.Clone()
     $togglePressed[16]=$true
    }
-   if ($togglePressed.Count) { Update-GlobalToggleHotkeys $togglePressed }
-   if ($HotkeysEnabled.IsChecked -and $pressed.Count) {
+   if ($togglePressed.Count) { Update-GlobalToggleHotkeys $togglePressed $gameUsesRecoil }
+   if ($gameUsesRecoil -and $HotkeysEnabled.IsChecked -and $pressed.Count) {
     Update-StanceHotkeys $pressed $typing ([MouseNative]::IsButtonHeld(2) -or ($currentInputs -contains 2))
    }
   }
@@ -577,8 +577,8 @@ function Invoke-GameManagerTick {
   if ($gameUsesRecoil -and $RecoilEnabled.IsChecked) {
    Update-Recoil ([MouseNative]::ButtonsHeld($script:autoclickerDown)) (Test-RecoilOutputAllowed) $foreground $now
   } elseif ($script:recoilRun) { Stop-Recoil -now $now }
-  if ($gameUsesRecoil -and $script:state.WeaponOverlayEnabled) {
-   Update-WeaponOverlay $gameActive $foreground $now
+  if ($script:state.WeaponOverlayEnabled) {
+   Update-WeaponOverlay $gameActive $foreground $now $game
   }
   if ($gameUsesRecoil -and $script:state.RecoilOverlayEnabled) {
    Update-RecoilOverlay $gameActive $foreground $now

@@ -70,10 +70,15 @@ try {
   function Update-MappingContext { $called.Add('mappings') }
   try {
    $game.UseRecoil=$false
+   $state.WeaponOverlayEnabled=$false
    [MouseNative]::TrackButton(122,$true)
    Invoke-GameManagerTick
    Assert ($called.Count -eq 0 -and $Status.Text -eq $originalStatus) 'disabled features are skipped at the runtime dispatcher even with an input event'
    [MouseNative]::TrackButton(122,$false)
+   $state.WeaponOverlayEnabled=$true
+   Invoke-GameManagerTick
+   Assert (($called -join ',') -eq 'mini overlay') 'mini overlay updates independently of recoil'
+   $called.Clear()
    $game.UseRecoil=$true
    $state.WeaponOverlayEnabled=$false
    [MouseNative]::TrackButton(122,$true)
@@ -117,6 +122,9 @@ try {
    } finally { [MouseNative]::TrackButton($code,$false); $case.CheckBox.IsChecked=$before }
   }
   Assert ($RecoilStatus.Text -like 'Bereit*' -and $state.WeaponOverlayEnabled -and !$state.RecoilOverlayEnabled) 'toggle hotkeys use the normal checkbox handlers'
+  Update-GlobalToggleHotkeys @{6=$true;113=$true;114=$true;122=$true} $false
+  Assert (!$state.WeaponOverlayEnabled -and $RecoilEnabled.IsChecked -and $HotkeysEnabled.IsChecked -and !$state.RecoilOverlayEnabled) 'only the mini overlay hotkey is available without recoil'
+  Update-GlobalToggleHotkeys @{6=$true} $false
   Set-GlobalToggleHotkey 'MouseOutputToggleKey' 'F8'
   Assert ($state.MouseOutputToggleKey -eq 'F8') 'F8 can be assigned'
   Click $RemoveMouseOutputToggleKey
@@ -181,7 +189,7 @@ try {
   $fixtureHandle=[Windows.Interop.WindowInteropHelper]::new($overlayFixture).EnsureHandle()
   Update-WeaponOverlay $true $fixtureHandle 10
   Assert ($script:weaponOverlay.Window.IsVisible -and !$script:weaponOverlay.Window.IsActive -and $script:weaponOverlay.Window.AllowsTransparency) 'overlay opens as a transparent non-activating window'
-  Assert ($script:weaponOverlay.Weapon.Text -eq $ProfileTitle.Text -and $script:weaponOverlay.Stance.Text -eq 'Stehen') 'overlay shows the active profile and standing stance'
+  Assert ($script:weaponOverlay.Game.Text -ceq (Current-Game).Name -and $script:weaponOverlay.WeaponDetails.Visibility -eq 'Visible' -and $script:weaponOverlay.Weapon.Text -eq $ProfileTitle.Text -and $script:weaponOverlay.Stance.Text -eq 'Stehen') 'overlay shows game, active weapon and standing stance'
   $scopeGame=Current-Game
   $scopeGame | Add-Member UseSecondScope $true -Force
   $scopeGame | Add-Member ScopeSwitchKey 'F6' -Force
@@ -340,8 +348,13 @@ try {
   Assert ($script:weaponOverlay.Window.IsVisible) 're-enabled overlay returns on the game window'
   Set-GameRecoilEnabled (Current-Game) $false
   Update-WeaponOverlay $true $fixtureHandle 60
-  Assert (!$script:weaponOverlay.Window.IsVisible) 'turning recoil off hides an already visible overlay'
+  Assert ($script:weaponOverlay.Window.IsVisible -and $script:weaponOverlay.Game.Text -ceq (Current-Game).Name -and $script:weaponOverlay.WeaponDetails.Visibility -eq 'Collapsed') 'turning recoil off keeps the game name and collapses the weapon and stance'
+  $miniPreview=New-OverlayPositionDialog
+  try { Assert ($miniPreview.Tag.GameName -ceq (Current-Game).Name -and $miniPreview.Tag.DetailsVisibility -eq 'Collapsed') 'the position preview shows the same game-only mode' }
+  finally { $miniPreview.Close() }
   Set-GameRecoilEnabled (Current-Game) $true
+  Update-WeaponOverlay $true $fixtureHandle 61
+  Assert ($script:weaponOverlay.WeaponDetails.Visibility -eq 'Visible') 'reenabling recoil restores the weapon and stance lines'
  } finally {
   $ActiveStance.Text='Stehen'
   Close-WeaponOverlay
@@ -585,13 +598,12 @@ try {
  } finally {Set-Item Function:New-GameEditorWindow $originalGameEditor}
  Assert (!(Test-GameRecoilEnabled $recoilGame) -and $MappingTab.IsSelected) 'saving game editor disables recoil and selects usable mapping page'
  Assert ($WeaponCard.Visibility -eq 'Collapsed' -and $OpenMapping.Visibility -eq 'Visible') 'recoil-off hides weapons and leaves mapping available'
- Assert ($RecoilEnabled.Visibility -eq 'Hidden' -and $RecoilStatus.Visibility -eq 'Hidden' -and $ActiveStancePanel.Visibility -eq 'Hidden') 'recoil-off preserves header space for hidden controls'
+ Assert ($RecoilEnabled.Visibility -eq 'Hidden' -and $RecoilStatus.Visibility -eq 'Hidden' -and $ActiveStancePanel.Visibility -eq 'Hidden' -and $RecoilOverlayControls.Visibility -eq 'Hidden') 'recoil-off preserves header space for hidden controls'
+ Assert ($WeaponOverlayEnabled.IsVisible -eq $OpenMapping.IsVisible -and $WeaponOverlayEnabled.Visibility -eq 'Visible') 'the mini overlay checkbox remains available without recoil'
  $root.UpdateLayout()
  Assert ([Math]::Abs($GameList.TranslatePoint([Windows.Point]::new(0,0),$root).Y-$gameListTop) -lt 0.1) 'toggling recoil does not move the game list'
  Update-StanceHotkeys @{67=$true} $false
  Assert ($script:stance -eq 'Standing') 'stance hotkey is ignored with recoil disabled'
- Update-WeaponOverlay $true ([IntPtr]123) 60
- Assert (!$script:weaponOverlay) 'recoil-off game cannot open the overlay'
  $recoilDisk=(Get-Content $storage -Raw -Encoding UTF8 | ConvertFrom-Json).Games | Where-Object Id -eq $recoilGame.Id
  Assert ($recoilDisk.UseRecoil -eq $false) 'disabled recoil persists per game'
  $recoilDialog=New-GameEditorWindow $recoilGame

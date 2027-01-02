@@ -1,6 +1,14 @@
 ﻿{
-  "Version": "1.7.15",
+  "Version": "1.8.0",
   "Releases": [
+    {
+      "Version": "1.8.0",
+      "Date": "2027-01-02",
+      "Changes": [
+        "Das Mini-Overlay zeigt den Namen des ausgewählten Spielprofils.",
+        "Das Mini-Overlay lässt sich auch für Spiele ohne Recoil verwenden. Waffe, Scope und Haltung bleiben dabei ausgeblendet."
+      ]
+    },
     {
       "Version": "1.7.15",
       "Date": "2026-12-27",

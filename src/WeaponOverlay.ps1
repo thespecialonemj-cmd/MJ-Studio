@@ -120,20 +120,23 @@ function New-WeaponOverlay {
  [xml]$markup=@'
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Aktives Waffenprofil" WindowStyle="None" ResizeMode="NoResize"
+        Title="Aktives Spielprofil" WindowStyle="None" ResizeMode="NoResize"
         AllowsTransparency="True" Background="Transparent" Topmost="True"
         ShowActivated="False" ShowInTaskbar="False" Focusable="False"
         Left="-10000" Top="-10000" SizeToContent="WidthAndHeight"
         FontFamily="Segoe UI Variable, Segoe UI" UseLayoutRounding="True">
  <Border x:Name="OverlayBackdrop" CornerRadius="7" Padding="12,8" MinWidth="104" MaxWidth="260">
   <StackPanel>
-   <DockPanel HorizontalAlignment="Left">
-    <TextBlock x:Name="OverlayScopeMark" DockPanel.Dock="Right" Foreground="#60CDFF" FontSize="16" FontWeight="SemiBold" Margin="6,0,0,0" Visibility="Collapsed"/>
-    <TextBlock x:Name="OverlayWeaponName" Foreground="#F4F7FF" FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
-   </DockPanel>
-   <StackPanel Orientation="Horizontal" Margin="0,3,0,0">
-    <Ellipse Width="6" Height="6" Fill="#A9EFD9" VerticalAlignment="Center" Margin="0,0,6,0"/>
-    <TextBlock x:Name="OverlayStance" Foreground="#A9EFD9" FontSize="13"/>
+   <TextBlock x:Name="OverlayGameName" Foreground="#F4F7FF" FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
+   <StackPanel x:Name="OverlayWeaponDetails" Margin="0,3,0,0" Visibility="Collapsed">
+    <DockPanel HorizontalAlignment="Left">
+     <TextBlock x:Name="OverlayScopeMark" DockPanel.Dock="Right" Foreground="#60CDFF" FontSize="14" FontWeight="SemiBold" Margin="6,0,0,0" Visibility="Collapsed"/>
+     <TextBlock x:Name="OverlayWeaponName" Foreground="#F4F7FF" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
+    </DockPanel>
+    <StackPanel Orientation="Horizontal" Margin="0,3,0,0">
+     <Ellipse Width="6" Height="6" Fill="#A9EFD9" VerticalAlignment="Center" Margin="0,0,6,0"/>
+     <TextBlock x:Name="OverlayStance" Foreground="#A9EFD9" FontSize="13"/>
+    </StackPanel>
    </StackPanel>
    <StackPanel x:Name="OverlayAutoclicker" Orientation="Horizontal" Margin="0,4,0,0" Visibility="Collapsed">
     <Ellipse Width="6" Height="6" Fill="#F4C77D" VerticalAlignment="Center" Margin="0,0,6,0"/>
@@ -155,6 +158,8 @@ function New-WeaponOverlay {
   Window=$overlay
   Backdrop=$brush
   Handle=$handle
+  Game=$overlay.FindName('OverlayGameName')
+  WeaponDetails=$overlay.FindName('OverlayWeaponDetails')
   Weapon=$overlay.FindName('OverlayWeaponName')
   ScopeMark=$overlay.FindName('OverlayScopeMark')
   Stance=$overlay.FindName('OverlayStance')
@@ -198,9 +203,9 @@ function Initialize-WeaponOverlay {
  $WeaponOverlaySettings.Add_Click({ try { Show-OverlayPositionDialog } catch { Notify-Error $_ } })
 }
 
-function Update-WeaponOverlay([bool]$gameActive,[IntPtr]$foreground,[double]$now) {
+function Update-WeaponOverlay([bool]$gameActive,[IntPtr]$foreground,[double]$now,$game=(Current-Game)) {
  if (!$script:state.WeaponOverlayEnabled -or $script:weaponOverlayFailed -or
-     !$gameActive -or $foreground -eq [IntPtr]::Zero -or !$script:state.ActiveId -or !(Test-GameRecoilEnabled (Current-Game))) {
+     !$gameActive -or $foreground -eq [IntPtr]::Zero -or !$game) {
   Hide-WeaponOverlay
   return
  }
@@ -209,20 +214,27 @@ function Update-WeaponOverlay([bool]$gameActive,[IntPtr]$foreground,[double]$now
   $overlay=$script:weaponOverlay
   $opacity=1.0-$script:state.WeaponOverlayTransparency/100.0
   if ($overlay.Backdrop.Opacity -ne $opacity) { $overlay.Backdrop.Opacity=$opacity }
-  $scopeMarker=Get-ScopeOverlayMarker
-  $scopeVisibility=if ($scopeMarker) { 'Visible' } else { 'Collapsed' }
-  $nameChanged=$overlay.Weapon.Text -cne $ProfileTitle.Text -or $overlay.ScopeMark.Text -cne $scopeMarker -or $overlay.ScopeMark.Visibility -ne $scopeVisibility
-  if ($nameChanged) {
-   $overlay.Weapon.Text=$ProfileTitle.Text
-   $overlay.ScopeMark.Text=$scopeMarker
-   $overlay.ScopeMark.Visibility=$scopeVisibility
+  $layoutChanged=$false
+  if ($overlay.Game.Text -cne $game.Name) { $overlay.Game.Text=$game.Name; $layoutChanged=$true }
+  $showWeapon=(Test-GameRecoilEnabled $game) -and $script:state.ActiveId
+  $detailsVisibility=if ($showWeapon) { 'Visible' } else { 'Collapsed' }
+  if ($overlay.WeaponDetails.Visibility -ne $detailsVisibility) { $overlay.WeaponDetails.Visibility=$detailsVisibility; $layoutChanged=$true }
+  if ($showWeapon) {
+   $scopeMarker=Get-ScopeOverlayMarker
+   $scopeVisibility=if ($scopeMarker) { 'Visible' } else { 'Collapsed' }
+   if ($overlay.Weapon.Text -cne $ProfileTitle.Text -or $overlay.ScopeMark.Text -cne $scopeMarker -or $overlay.ScopeMark.Visibility -ne $scopeVisibility) {
+    $overlay.Weapon.Text=$ProfileTitle.Text
+    $overlay.ScopeMark.Text=$scopeMarker
+    $overlay.ScopeMark.Visibility=$scopeVisibility
+    $layoutChanged=$true
+   }
+   if ($overlay.Stance.Text -ne $ActiveStance.Text) { $overlay.Stance.Text=$ActiveStance.Text; $layoutChanged=$true }
   }
-  if ($overlay.Stance.Text -ne $ActiveStance.Text) { $overlay.Stance.Text=$ActiveStance.Text }
   $clickerVisibility=if ($script:autoclickerWindow -eq $foreground) { 'Visible' } else { 'Collapsed' }
   $clickerChanged=$overlay.Autoclicker.Visibility -ne $clickerVisibility
   if ($clickerChanged) { $overlay.Autoclicker.Visibility=$clickerVisibility }
-  if (!$overlay.Window.IsVisible) { $overlay.Window.Show(); $nameChanged=$true }
-  if ($nameChanged -or $clickerChanged -or $script:weaponOverlayTarget -ne $foreground -or $now -ge $script:weaponOverlayPositionAt) {
+  if (!$overlay.Window.IsVisible) { $overlay.Window.Show(); $layoutChanged=$true }
+  if ($layoutChanged -or $clickerChanged -or $script:weaponOverlayTarget -ne $foreground -or $now -ge $script:weaponOverlayPositionAt) {
    $overlay.Window.UpdateLayout()
    $position=$script:state.WeaponOverlayPosition
    if (![MouseNative]::PlacePassiveOverlay($overlay.Handle,$foreground,$position.X,$position.Y)) { Hide-WeaponOverlay; return }
@@ -343,8 +355,11 @@ function New-OverlayPositionDialog([switch]$Recoil) {
       <ControlTemplate TargetType="Thumb">
        <Border x:Name="MarkerFrame" Background="{TemplateBinding Background}" BorderBrush="#4B6686" BorderThickness="1" CornerRadius="7" Padding="9,6">
         <StackPanel>
-         <TextBlock Text="{Binding Tag.WeaponName, RelativeSource={RelativeSource TemplatedParent}}" FontWeight="SemiBold" FontSize="14" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
-         <TextBlock Text="{Binding Tag.StanceName, RelativeSource={RelativeSource TemplatedParent}}" Foreground="#A9EFD9" FontSize="12"/>
+         <TextBlock Text="{Binding Tag.GameName, RelativeSource={RelativeSource TemplatedParent}}" Visibility="{Binding Tag.GameVisibility, RelativeSource={RelativeSource TemplatedParent}}" FontWeight="SemiBold" FontSize="14" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+         <StackPanel Visibility="{Binding Tag.DetailsVisibility, RelativeSource={RelativeSource TemplatedParent}}">
+          <TextBlock Text="{Binding Tag.WeaponName, RelativeSource={RelativeSource TemplatedParent}}" FontWeight="SemiBold" FontSize="14" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+          <TextBlock Text="{Binding Tag.StanceName, RelativeSource={RelativeSource TemplatedParent}}" Foreground="#A9EFD9" FontSize="12"/>
+         </StackPanel>
         </StackPanel>
        </Border>
        <ControlTemplate.Triggers>
@@ -390,19 +405,26 @@ function New-OverlayPositionDialog([switch]$Recoil) {
  $surface=$dialog.FindName('PositionSurface')
  $marker=$dialog.FindName('PositionMarker')
  $position=if ($Recoil) { $script:state.RecoilOverlayPosition } else { $script:state.WeaponOverlayPosition }
+ $game=Current-Game
+ $showWeapon=(Test-GameRecoilEnabled $game) -and $script:state.ActiveId
  if ($Recoil) {
   $dialog.Title='Recoil-Overlay einstellen'
   $dialog.FindName('OverlayTransparencyPanel').Visibility='Collapsed'
   $dialog.FindName('ResetOverlayPosition').Content='Unten rechts'
   $dialog.FindName('RecoilOverlayOptions').Visibility='Visible'
   $dialog.FindName('RecoilTimerOption').IsChecked=$script:state.RecoilOverlayTimerEnabled
+ } else {
+  $marker.Height=if ($showWeapon) { 72 } else { 35 }
  }
  $inset=8.0
  $draft=[pscustomobject]@{
   X=$position.X; Y=$position.Y; Marker=$marker; Inset=$inset
   TravelX=$surface.Width-$marker.Width-2*$inset
   TravelY=$surface.Height-$marker.Height-2*$inset
-  WeaponName=if ($Recoil) { 'Punkt 1' } elseif ($script:state.ActiveId) { Get-OverlayWeaponName } else { 'Profilname' }
+  GameName=if ($game) { $game.Name } else { 'Spielprofil' }
+  GameVisibility=if ($Recoil) { [Windows.Visibility]::Collapsed } else { [Windows.Visibility]::Visible }
+  DetailsVisibility=if ($Recoil -or $showWeapon) { [Windows.Visibility]::Visible } else { [Windows.Visibility]::Collapsed }
+  WeaponName=if ($Recoil) { 'Punkt 1' } elseif ($showWeapon) { Get-OverlayWeaponName } else { '' }
   StanceName=if ($Recoil) { '12,3 Counts/s' } else { $ActiveStance.Text }
   DefaultY=if ($Recoil) { 1.0 } else { 0.0 }
   Horizontal=$dialog.FindName('OverlayPositionX')

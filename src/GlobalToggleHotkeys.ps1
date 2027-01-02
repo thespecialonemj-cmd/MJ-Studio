@@ -37,10 +37,10 @@ function Set-GlobalToggleHotkey([string]$setting,[string]$key) {
  Refresh-GlobalToggleHotkeys
 }
 
-function Update-GlobalToggleHotkeys($pressed) {
+function Update-GlobalToggleHotkeys($pressed,[bool]$gameUsesRecoil=$true) {
  if ($script:capturingHotkey -or $script:changelogOpen) { return }
  foreach ($row in $script:globalToggleHotkeys.Values) {
-  if ($row.Code -and $pressed[$row.Code]) {
+  if (($gameUsesRecoil -or $row.Setting -eq 'WeaponOverlayToggleKey') -and $row.Code -and $pressed[$row.Code]) {
    $row.Control.IsChecked=!$row.Control.IsChecked
   }
  }

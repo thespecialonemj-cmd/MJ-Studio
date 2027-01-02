@@ -3,8 +3,19 @@
  <Grid Margin="20">
   <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
   <Grid Margin="0,0,0,16"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-   <StackPanel x:Name="ActiveStancePanel" Grid.Column="2" HorizontalAlignment="Right" Margin="16,0,0,0"><TextBlock Text="AKTIVE HALTUNG" Foreground="#92A4BD" FontSize="11"/><TextBlock x:Name="ActiveStance" Text="Stehen" FontSize="23" FontWeight="SemiBold" Foreground="#60CDFF"/><CheckBox x:Name="HotkeysEnabled" Content="Globale Haltungstasten aktiv" Foreground="White" IsChecked="True" Margin="0,8,8,0"/><StackPanel Orientation="Horizontal" Margin="0,4,0,0"><CheckBox x:Name="WeaponOverlayEnabled" Content="Mini-Overlay im Spiel" Foreground="White" Margin="0,0,4,0" VerticalAlignment="Center" ToolTip="Zeigt das aktive Waffenprofil und die Haltung oben rechts im Spielfenster."/><Button x:Name="WeaponOverlaySettings" Style="{DynamicResource CompactIconButton}" ToolTip="Overlay-Position einstellen" AutomationProperties.Name="Overlay-Position einstellen"><Path Data="{DynamicResource ButtonIcon.Settings}" Width="15" Height="15" Stretch="Uniform" Stroke="#E7EDF7" StrokeThickness="1.4" StrokeLineJoin="Round"/></Button></StackPanel>
+   <StackPanel Grid.Column="2" HorizontalAlignment="Right" Margin="16,0,0,0">
+    <StackPanel x:Name="ActiveStancePanel">
+     <TextBlock Text="AKTIVE HALTUNG" Foreground="#92A4BD" FontSize="11"/>
+     <TextBlock x:Name="ActiveStance" Text="Stehen" FontSize="23" FontWeight="SemiBold" Foreground="#60CDFF"/>
+     <CheckBox x:Name="HotkeysEnabled" Content="Globale Haltungstasten aktiv" Foreground="White" IsChecked="True" Margin="0,8,8,0"/>
+    </StackPanel>
     <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+     <CheckBox x:Name="WeaponOverlayEnabled" Content="Mini-Overlay im Spiel" Foreground="White" Margin="0,0,4,0" VerticalAlignment="Center" ToolTip="Zeigt den Spielprofilnamen im Vordergrundspiel. Bei aktivem Recoil erscheinen zusätzlich Waffe und Haltung."/>
+     <Button x:Name="WeaponOverlaySettings" Style="{DynamicResource CompactIconButton}" ToolTip="Overlay-Position einstellen" AutomationProperties.Name="Overlay-Position einstellen">
+      <Path Data="{DynamicResource ButtonIcon.Settings}" Width="15" Height="15" Stretch="Uniform" Stroke="#E7EDF7" StrokeThickness="1.4" StrokeLineJoin="Round"/>
+     </Button>
+    </StackPanel>
+    <StackPanel x:Name="RecoilOverlayControls" Orientation="Horizontal" Margin="0,4,0,0">
      <CheckBox x:Name="RecoilOverlayEnabled" Content="Recoil-Overlay im Spiel" Foreground="White" Margin="0,0,4,0" VerticalAlignment="Center"/>
      <Button x:Name="RecoilOverlaySettings" Style="{DynamicResource CompactIconButton}" ToolTip="Recoil-Overlay einstellen · Position und Zeit" AutomationProperties.Name="Recoil-Overlay einstellen">
       <Path Data="{DynamicResource ButtonIcon.Settings}" Width="15" Height="15" Stretch="Uniform" Stroke="#E7EDF7" StrokeThickness="1.4" StrokeLineJoin="Round"/>

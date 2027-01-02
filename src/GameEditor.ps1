@@ -22,7 +22,7 @@
   </UniformGrid>
   <TextBlock Text="InGame-Einstellwerte zur Information. Kein Einfluss auf Recoil." Foreground="#A4B4C9" FontSize="12" TextWrapping="Wrap"/>
   <CheckBox x:Name="ShowCrosshairInput" Content="Crosshair anzeigen" Margin="0,16,0,4" ToolTip="Zeigt das gestaltete Fadenkreuz, wenn dieses Spiel ausgewählt und im Vordergrund ist. Funktioniert unabhängig von Recoil."/>
-  <CheckBox x:Name="UseRecoilInput" Content="Recoil verwenden" IsChecked="True" Foreground="#E7EDF7" Margin="0,4,0,4" ToolTip="Aktiviert auch Waffenkarte, aktive Haltung und Mini-Overlay für dieses Spiel."/>
+  <CheckBox x:Name="UseRecoilInput" Content="Recoil verwenden" IsChecked="True" Foreground="#E7EDF7" Margin="0,4,0,4" ToolTip="Aktiviert auch die Waffenkarte sowie die Waffen- und Haltungsanzeige im Mini-Overlay."/>
   <CheckBox x:Name="UseSecondScopeInput" Content="Umschaltbares Scope" Margin="0,4,0,4"/>
   <StackPanel x:Name="ScopeKeyPanel" Visibility="Collapsed" Margin="20,2,0,6">
    <TextBlock Text="Scope-Wechsel" Foreground="#A4B4C9"/>
